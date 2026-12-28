@@ -382,9 +382,23 @@ export default function DashboardPage() {
               )}
             </div>
 
-            {/* Honest Status Note for Pending Modules */}
-            <div className="rounded-xl border br-border bg-[var(--bg-subtle)]/55 px-4 py-3 text-[11px] br-text-muted leading-relaxed">
-              <strong className="br-text-secondary">Roadmap honesty:</strong> Client decisions, evidence mapping, risk scoring, brief approval, and scope change tracking are <span className="font-medium">Coming next</span> — no invented metrics are shown here.
+            {/* Live Module Status Summary */}
+            <div className="rounded-xl border br-border bg-[var(--bg-subtle)]/55 px-4 py-3 text-[11px] br-text-secondary leading-relaxed space-y-1">
+              <div className="font-semibold br-text-primary">Workflow snapshot</div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
+                <span>
+                  Pending review workspaces:{' '}
+                  <strong className="br-text-primary">
+                    {dashboardSummary?.projects_with_pending_decisions ?? 0}
+                  </strong>
+                </span>
+                <span>
+                  Open scope changes:{' '}
+                  <strong className="br-text-primary">
+                    {dashboardSummary?.pending_scope_changes ?? 0}
+                  </strong>
+                </span>
+              </div>
             </div>
           </aside>
         </div>

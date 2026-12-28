@@ -121,6 +121,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
   const [error, setError] = useState('');
   const [analyzeError, setAnalyzeError] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [confirmAnalyzeOpen, setConfirmAnalyzeOpen] = useState(false);
 
   const [editingReq, setEditingReq] = useState(null);
@@ -165,7 +166,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
     setAnalyzing(true);
     setAnalyzeError('');
     try {
-      const result = await requirementService.analyze(resolvedProjectId);
+      const result = await requirementService.analyze(resolvedProjectId, selectedLanguage);
       setAnalysis(result);
       setSelectedVersion(result.analysis_version);
       const historyData = await requirementService.getHistory(resolvedProjectId);
@@ -303,13 +304,24 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
               {embeddedProjectId ? 'Requirement Intelligence' : 'Requirement Intelligence'}
             </h1>
             {hasAnalysis && <StatusBadge label={`v${analysis.analysis_version}`} />}
+            {hasAnalysis && (
+              <StatusBadge
+                label={
+                  analysis.analysis_language === 'hi'
+                    ? 'हिन्दी (Hindi)'
+                    : analysis.analysis_language === 'mr'
+                    ? 'मराठी (Marathi)'
+                    : 'English'
+                }
+              />
+            )}
             {!hasAnalysis && <StatusBadge label="Not started" />}
           </div>
           <p className="text-xs br-text-muted">
             {selectedProject.project_name} ·{' '}
             {hasAnalysis
               ? `Analysed ${formatDateTime(analysis.created_at)}${analysis.ai_provider ? ` via ${analysis.ai_provider} (${analysis.model_name})` : ''}`
-              : 'AI analysis never runs automatically on page load.'}
+              : 'Select an output language and run analysis to extract structured requirements.'}
           </p>
         </div>
 
@@ -329,6 +341,17 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
             </select>
           )}
 
+          <select
+            aria-label="Analysis output language"
+            value={selectedLanguage}
+            onChange={(e) => setSelectedLanguage(e.target.value)}
+            className="rounded-lg border br-border bg-[var(--bg-surface)] px-2.5 py-2 text-xs font-medium br-text-primary focus:border-[var(--brand-primary)] focus:outline-none"
+          >
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+          </select>
+
           {history.length > 0 && (
             <div className="inline-flex items-center gap-1.5 rounded-lg border br-border bg-[var(--bg-surface)] px-2.5">
               <History className="h-3.5 w-3.5 br-text-muted" />
@@ -340,7 +363,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
               >
                 {history.map((h) => (
                   <option key={h.id} value={h.analysis_version}>
-                    v{h.analysis_version} · {formatDateTime(h.created_at)}
+                    v{h.analysis_version} ({(h.analysis_language || 'en').toUpperCase()}) · {formatDateTime(h.created_at)}
                   </option>
                 ))}
               </select>
@@ -358,7 +381,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
       </div>
 
       {analyzing && (
-        <AIProcessingIndicator label="Running genuine AI requirement analysis..." />
+        <AIProcessingIndicator label="Analysing client request and verifying source phrases..." />
       )}
 
       {error && (

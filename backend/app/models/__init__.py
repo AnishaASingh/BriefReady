@@ -36,6 +36,8 @@ from app.models.scope_change import (
     ScopeChangeEstimate,
     ScopeChangeAudit,
 )
+from app.models.notification import NotificationLog
+from app.models.estimation import ProjectEstimation
 
 __all__ = [
     "User",
@@ -64,4 +66,6 @@ __all__ = [
     "ScopeChangeImpact",
     "ScopeChangeEstimate",
     "ScopeChangeAudit",
+    "NotificationLog",
+    "ProjectEstimation",
 ]

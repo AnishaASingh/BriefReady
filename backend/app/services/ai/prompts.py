@@ -70,11 +70,44 @@ JSON SCHEMA:
 }"""
 
 
-def build_extraction_user_prompt(project_name: str, category: str, original_request: str) -> str:
+LANGUAGE_LABELS = {
+    "en": "English",
+    "hi": "Hindi (हिन्दी, Devanagari script)",
+    "mr": "Marathi (मराठी, Devanagari script)",
+}
+
+
+def build_extraction_system_prompt(language: str = "en") -> str:
+    lang_code = (language or "en").strip().lower()
+    if lang_code not in LANGUAGE_LABELS:
+        lang_code = "en"
+    lang_label = LANGUAGE_LABELS[lang_code]
+    if lang_code == "en":
+        lang_rule = "10. Write all human-readable output values in clear professional English."
+    else:
+        lang_rule = (
+            f"10. MULTILINGUAL OUTPUT RULE: Write ALL human-readable text values (project_objective, project_type, "
+            f"title, description, category, reason, explanation, clarification_needed, suggested_question, and list items) "
+            f"in {lang_label}. "
+            f"Keep ALL JSON keys and enum values ('confirmed', 'unclear', 'missing', 'review', 'critical', 'important', 'optional') strictly in English. "
+            f"CRITICAL: Keep every 'source_phrase' and 'original_phrase' as an EXACT verbatim substring copied from the ORIGINAL client request WITHOUT translating or paraphrasing it."
+        )
+    return f"{SYSTEM_PROMPT}\n{lang_rule}"
+
+
+def build_extraction_user_prompt(
+    project_name: str,
+    category: str,
+    original_request: str,
+    language: str = "en",
+) -> str:
+    lang_code = (language or "en").strip().lower()
+    lang_label = LANGUAGE_LABELS.get(lang_code, "English")
     return (
         f"Project Name: {project_name}\n"
-        f"Project Category: {category}\n\n"
-        "ORIGINAL CLIENT REQUEST (analyze strictly from this text without inventing facts):\n"
+        f"Project Category: {category}\n"
+        f"Selected Analysis Output Language: {lang_label} (code: {lang_code})\n\n"
+        "ORIGINAL CLIENT REQUEST (preserve verbatim; do NOT translate source_phrase quotes):\n"
         '"""\n'
         f"{original_request.strip()}\n"
         '"""'

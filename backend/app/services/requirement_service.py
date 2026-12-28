@@ -62,6 +62,7 @@ def _serialize_analysis(analysis: RequirementAnalysis, project: Project) -> Requ
         acceptance_criteria=analysis.acceptance_criteria_json or [],
         constraints=analysis.constraints_json or [],
         analysis_status=analysis.analysis_status,
+        analysis_language=analysis.analysis_language or "en",
         ai_provider=analysis.ai_provider,
         model_name=analysis.model_name,
         counts=_compute_counts(analysis.requirements),
@@ -111,6 +112,7 @@ def run_project_analysis(
     db: Session,
     user_id: int,
     project_id: int,
+    language: str = "en",
     provider: BaseAIProvider | None = None,
 ) -> RequirementAnalysisOut:
     project = get_project_for_user(db, user_id, project_id)
@@ -120,6 +122,7 @@ def run_project_analysis(
             project_name=project.project_name,
             category=project.category,
             original_request=project.original_request,
+            language=language,
             provider=provider,
         )
     except AIConfigurationError as exc:
@@ -175,6 +178,7 @@ def run_project_analysis(
         acceptance_criteria_json=payload.acceptance_criteria,
         constraints_json=payload.constraints,
         analysis_status="completed",
+        analysis_language=result.analysis_language,
         ai_provider=result.provider_name,
         model_name=result.model_name,
     )
@@ -277,6 +281,7 @@ def get_analysis_history(
             project_objective=row.project_objective,
             project_type=row.project_type,
             analysis_status=row.analysis_status,
+            analysis_language=row.analysis_language or "en",
             ai_provider=row.ai_provider,
             model_name=row.model_name,
             counts=_compute_counts(row.requirements),

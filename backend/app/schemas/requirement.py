@@ -9,6 +9,13 @@ FieldStatusType = Literal["confirmed", "unclear", "missing"]
 AmbiguityStatusType = Literal["open", "resolved", "dismissed"]
 MissingStatusType = Literal["open", "answered", "deferred"]
 DecisionStatusType = Literal["pending", "resolved"]
+AnalysisLanguageType = Literal["en", "hi", "mr"]
+
+
+class AnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    language: AnalysisLanguageType = "en"
 
 
 # === AI Structured Extraction Schemas (validated before saving) ===
@@ -190,6 +197,7 @@ class RequirementAnalysisSummary(BaseModel):
     project_objective: str | None
     project_type: str | None
     analysis_status: str
+    analysis_language: str = "en"
     ai_provider: str | None
     model_name: str | None
     counts: ClassificationSummary
@@ -222,6 +230,7 @@ class RequirementAnalysisOut(BaseModel):
     acceptance_criteria: list[str] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
     analysis_status: str
+    analysis_language: str = "en"
     ai_provider: str | None
     model_name: str | None
     counts: ClassificationSummary

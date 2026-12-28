@@ -15,6 +15,7 @@ import {
   Inbox,
   FileCheck2,
   GitCompareArrows,
+  Calculator,
   Activity,
   LayoutDashboard,
   ArrowRight,
@@ -37,6 +38,7 @@ import ProjectUnderstandingPage from './ProjectUnderstandingPage';
 import ClientDecisionInboxPage from './ClientDecisionInboxPage';
 import BriefApprovalPage from './BriefApprovalPage';
 import ScopeChangePage from './ScopeChangePage';
+import EstimationPage from './EstimationPage';
 import ProjectMonitoringPage from './ProjectMonitoringPage';
 
 const PROJECT_STATUSES = [
@@ -58,6 +60,7 @@ const WORKSPACE_TABS = [
   { id: 'decisions', label: 'Client Decisions', icon: Inbox },
   { id: 'brief', label: 'Project Brief', icon: FileCheck2 },
   { id: 'scope', label: 'Scope Changes', icon: GitCompareArrows },
+  { id: 'estimation', label: 'Estimation', icon: Calculator },
   { id: 'activity', label: 'Monitoring & Reports', icon: Activity },
 ];
 
@@ -129,6 +132,7 @@ export default function ProjectDetailPage() {
       project_name: project.project_name || '',
       client_name: project.client?.client_name || '',
       client_email: project.client?.client_email || '',
+      client_phone: project.client?.client_phone || '',
       category: project.category || PROJECT_CATEGORIES[0],
       status: project.status || 'Intake Captured',
       deadline: project.deadline || '',
@@ -149,6 +153,7 @@ export default function ProjectDetailPage() {
         project_name: editForm.project_name.trim(),
         client_name: editForm.client_name.trim(),
         client_email: editForm.client_email.trim() || null,
+        client_phone: editForm.client_phone.trim() || null,
         category: editForm.category,
         status: editForm.status,
         deadline: editForm.deadline || null,
@@ -423,6 +428,10 @@ export default function ProjectDetailPage() {
         <ScopeChangePage embeddedProjectId={project.id} embeddedProject={project} />
       )}
 
+      {activeTab === 'estimation' && (
+        <EstimationPage embeddedProjectId={project.id} embeddedProject={project} />
+      )}
+
       {activeTab === 'activity' && (
         <ProjectMonitoringPage embeddedProjectId={project.id} embeddedProject={project} />
       )}
@@ -470,6 +479,14 @@ export default function ProjectDetailPage() {
                 type="email"
                 value={editForm.client_email || ''}
                 onChange={(e) => setEditForm((f) => ({ ...f, client_email: e.target.value }))}
+              />
+            </FormField>
+            <FormField label="Client WhatsApp phone">
+              <Input
+                type="tel"
+                placeholder="+919876543210"
+                value={editForm.client_phone || ''}
+                onChange={(e) => setEditForm((f) => ({ ...f, client_phone: e.target.value }))}
               />
             </FormField>
             <FormField label="Category">

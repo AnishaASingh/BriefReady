@@ -14,6 +14,17 @@ export const authService = {
     return res.data;
   },
 
+  async getDemoInfo() {
+    const res = await axiosClient.get(ENDPOINTS.AUTH.DEMO_INFO);
+    return res.data;
+  },
+
+  async demoLogin() {
+    const res = await axiosClient.post(ENDPOINTS.AUTH.DEMO_LOGIN);
+    setAccessToken(res.data?.access_token);
+    return res.data;
+  },
+
   async refresh() {
     const res = await axiosClient.post(ENDPOINTS.AUTH.REFRESH);
     setAccessToken(res.data?.access_token);

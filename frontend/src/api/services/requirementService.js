@@ -2,8 +2,12 @@ import axiosClient from '../axiosClient';
 import { ENDPOINTS } from '../endpoints';
 
 export const requirementService = {
-  async analyze(projectId) {
-    const res = await axiosClient.post(ENDPOINTS.REQUIREMENTS.ANALYZE(projectId));
+  async analyze(projectId, language = 'en') {
+    const res = await axiosClient.post(
+      ENDPOINTS.REQUIREMENTS.ANALYZE(projectId),
+      { language },
+      { timeout: 65000 }
+    );
     return res.data;
   },
 

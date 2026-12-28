@@ -135,3 +135,33 @@ def revoke_refresh_token(db: Session, raw_refresh_token: str | None) -> None:
     if stored and stored.revoked_at is None:
         stored.revoked_at = datetime.now(timezone.utc)
         db.commit()
+
+
+def authenticate_demo_user(db: Session) -> tuple[User, str, str, int]:
+    """
+    Ensures the dedicated isolated demo account exists (idempotent) and
+    issues a genuine JWT + HttpOnly refresh token session for it.
+    """
+    settings = get_settings()
+    if not settings.demo_account_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo workspace access is disabled on this server.",
+        )
+
+    from app.scripts.seed_demo import seed_demo_workspace
+
+    demo_user, _sample = seed_demo_workspace(db)
+    if not demo_user.is_demo:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Configured demo email belongs to a non-demo account.",
+        )
+    if not demo_user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo account is currently inactive.",
+        )
+
+    access_token, refresh_token, expires_in = _issue_session_tokens(db, demo_user)
+    return demo_user, access_token, refresh_token, expires_in

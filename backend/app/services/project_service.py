@@ -4,7 +4,9 @@ from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.client import Client
+from app.models.client_review import ClientReview
 from app.models.project import Project
+from app.models.scope_change import ScopeChangeRequest
 from app.schemas.dashboard import ActivityEvent, DashboardSummary, StatusCount
 from app.schemas.project import ProjectCreate, ProjectOut, ProjectUpdate
 
@@ -20,7 +22,11 @@ def _generate_project_code(db: Session) -> str:
 
 
 def _get_or_create_client(
-    db: Session, user_id: int, client_name: str, client_email: str | None
+    db: Session,
+    user_id: int,
+    client_name: str,
+    client_email: str | None,
+    client_phone: str | None = None,
 ) -> Client:
     existing = db.scalar(
         select(Client).where(
@@ -29,14 +35,17 @@ def _get_or_create_client(
         )
     )
     if existing:
-        if client_email and not existing.client_email:
+        if client_email:
             existing.client_email = str(client_email).strip().lower()
+        if client_phone:
+            existing.client_phone = client_phone.strip()
         return existing
 
     client = Client(
         user_id=user_id,
         client_name=client_name.strip(),
         client_email=str(client_email).strip().lower() if client_email else None,
+        client_phone=client_phone.strip() if client_phone else None,
     )
     db.add(client)
     db.flush()
@@ -49,6 +58,7 @@ def create_project(db: Session, user_id: int, payload: ProjectCreate) -> Project
         user_id=user_id,
         client_name=payload.client_name,
         client_email=str(payload.client_email) if payload.client_email else None,
+        client_phone=payload.client_phone,
     )
     project = Project(
         project_code=_generate_project_code(db),
@@ -123,16 +133,21 @@ def update_project(
 
     client_name = data.pop("client_name", None)
     client_email = data.pop("client_email", None)
+    client_phone = data.pop("client_phone", None)
     if client_name is not None:
         client = _get_or_create_client(
             db,
             user_id=user_id,
             client_name=client_name,
             client_email=str(client_email) if client_email else None,
+            client_phone=client_phone,
         )
         project.client_id = client.id
-    elif client_email is not None and project.client:
-        project.client.client_email = str(client_email).strip().lower()
+    elif project.client:
+        if client_email is not None:
+            project.client.client_email = str(client_email).strip().lower() if client_email else None
+        if client_phone is not None:
+            project.client.client_phone = client_phone.strip() if client_phone else None
 
     for field, value in data.items():
         if isinstance(value, str):
@@ -182,15 +197,40 @@ def build_dashboard_summary(db: Session, user_id: int) -> DashboardSummary:
             )
         )
 
+    project_ids = [p.id for p in projects]
+    pending_decisions_projects = 0
+    pending_scope_changes_count = 0
+    if project_ids:
+        pending_decisions_projects = (
+            db.scalar(
+                select(func.count(func.distinct(ClientReview.project_id))).where(
+                    ClientReview.project_id.in_(project_ids),
+                    ClientReview.status.in_(["draft", "published"]),
+                )
+            )
+            or 0
+        )
+        pending_scope_changes_count = (
+            db.scalar(
+                select(func.count(ScopeChangeRequest.id)).where(
+                    ScopeChangeRequest.project_id.in_(project_ids),
+                    ScopeChangeRequest.status.in_(
+                        ["draft", "analyzed", "reviewed", "estimated", "published", "clarification_requested"]
+                    ),
+                )
+            )
+            or 0
+        )
+
     return DashboardSummary(
         total_projects=total,
         active_projects=active,
         completed_projects=completed,
         awaiting_client_review=awaiting,
-        projects_with_pending_decisions=None,
-        pending_scope_changes=None,
-        decisions_module_connected=False,
-        scope_changes_module_connected=False,
+        projects_with_pending_decisions=pending_decisions_projects,
+        pending_scope_changes=pending_scope_changes_count,
+        decisions_module_connected=True,
+        scope_changes_module_connected=True,
         status_breakdown=breakdown,
         recently_updated_projects=recent,
         recent_activity=activity,

@@ -25,6 +25,7 @@ import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, Input, Textarea, Select } from '../components/ui/FormInput';
 import { EmptyState, LoadingState, ErrorState } from '../components/ui/States';
+import { SendNotificationModal } from '../components/notifications/SendNotificationModal';
 
 const DISPLAY_STATUS = {
   draft: 'Draft',
@@ -83,6 +84,7 @@ export default function ClientDecisionInboxPage({ embeddedProjectId = null, embe
   const [publishing, setPublishing] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   // Edit decision modal
   const [editingDecision, setEditingDecision] = useState(null);
@@ -489,6 +491,9 @@ export default function ClientDecisionInboxPage({ embeddedProjectId = null, embe
                       className="flex-1 rounded-lg border br-border bg-[var(--bg-subtle)] px-3 py-2 text-xs font-mono br-text-primary"
                     />
                     <Button size="sm" icon={Copy} onClick={handleCopy}>Copy link</Button>
+                    <Button size="sm" variant="secondary" icon={Send} onClick={() => setNotifyOpen(true)}>
+                      Email / WhatsApp
+                    </Button>
                   </div>
                 </div>
               ) : detail.status === 'published' ? (
@@ -520,6 +525,9 @@ export default function ClientDecisionInboxPage({ embeddedProjectId = null, embe
                     <>
                       <Button variant="secondary" icon={Link2} disabled={publishing} onClick={() => handlePublish(true)}>
                         Regenerate link
+                      </Button>
+                      <Button variant="secondary" icon={Send} onClick={() => setNotifyOpen(true)}>
+                        Notify client
                       </Button>
                       <Button variant="danger" icon={Ban} onClick={() => setRevokeOpen(true)}>
                         Revoke link
@@ -714,6 +722,19 @@ export default function ClientDecisionInboxPage({ embeddedProjectId = null, embe
         message="The client will immediately lose access through this link. You can republish a fresh link later if needed."
         confirmLabel="Revoke link"
         variant="danger"
+      />
+
+      <SendNotificationModal
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        projectId={resolvedProjectId}
+        projectName={selectedProject?.project_name}
+        eventType="client_review_invite"
+        actionUrl={latestShareLink?.url || ''}
+        defaultEmail={selectedProject?.client?.client_email || ''}
+        defaultPhone={selectedProject?.client?.client_phone || ''}
+        relatedEntityType="client_review"
+        relatedEntityId={detail?.id || null}
       />
     </div>
   );

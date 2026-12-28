@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Server, Database, Sun, Moon, RefreshCw, Check } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Server, Database, Sun, Moon, RefreshCw, Check, Mail, MessageCircle, Shield } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { API_CONFIG } from '../api/axiosClient';
+import { notificationService } from '../api/services';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
@@ -10,6 +11,14 @@ import { FormField, Input } from '../components/ui/FormInput';
 export default function SettingsPage() {
   const { theme, toggleTheme, authUser, apiHealth, checkHealth, addToast } = useApp();
   const [checking, setChecking] = useState(false);
+  const [notifStatus, setNotifStatus] = useState(null);
+
+  useEffect(() => {
+    notificationService
+      .getStatus()
+      .then(setNotifStatus)
+      .catch(() => setNotifStatus(null));
+  }, []);
 
   const handleCheck = async () => {
     setChecking(true);
@@ -33,9 +42,18 @@ export default function SettingsPage() {
         <div className="br-label-eyebrow">Account &amp; System</div>
         <h1 className="br-editorial-heading text-4xl br-text-primary mt-1">Settings</h1>
         <p className="text-sm br-text-muted mt-1">
-          Workspace appearance, account profile, and live service connectivity.
+          Workspace appearance, account profile, notification integrations, and live service connectivity.
         </p>
       </header>
+
+      {authUser?.is_demo && (
+        <div className="rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)]/55 px-4 py-3 text-xs text-[var(--brand-text)] flex items-start gap-2.5">
+          <Shield className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>
+            <strong>Isolated Demo Workspace.</strong> You are signed in with the dedicated judge evaluation account. Your data is completely separated from private user accounts.
+          </span>
+        </div>
+      )}
 
       <Card>
         <CardHeader title="Appearance" subtitle="Choose between the default warm light theme and dark mode" />
@@ -69,6 +87,45 @@ export default function SettingsPage() {
 
       <Card>
         <CardHeader
+          title="Email & WhatsApp integrations"
+          subtitle="Backend-only credentials — no API keys are exposed in the browser"
+        />
+        {!notifStatus ? (
+          <p className="text-xs br-text-muted">Checking notification provider status...</p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-lg border br-border p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold br-text-primary inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> Email ({notifStatus.email.provider})
+                </span>
+                <StatusBadge label={notifStatus.email.configured ? 'Connected' : 'Not configured'} dot />
+              </div>
+              {!notifStatus.email.configured && (
+                <p className="text-[11px] br-text-muted">
+                  Missing: <span className="font-mono">{notifStatus.email.missing_fields.join(', ')}</span>
+                </p>
+              )}
+            </div>
+            <div className="rounded-lg border br-border p-3.5 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold br-text-primary inline-flex items-center gap-1.5">
+                  <MessageCircle className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> WhatsApp ({notifStatus.whatsapp.provider})
+                </span>
+                <StatusBadge label={notifStatus.whatsapp.configured ? 'Connected' : 'Not configured'} dot />
+              </div>
+              {!notifStatus.whatsapp.configured && (
+                <p className="text-[11px] br-text-muted">
+                  Missing: <span className="font-mono">{notifStatus.whatsapp.missing_fields.join(', ')}</span>
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </Card>
+
+      <Card>
+        <CardHeader
           title="Service connectivity"
           subtitle="Live check against the FastAPI backend health endpoint"
           action={
@@ -89,9 +146,7 @@ export default function SettingsPage() {
             <Database className="h-4.5 w-4.5 text-[var(--brand-primary)] shrink-0 mt-0.5" />
             <div>
               <div className="text-xs font-semibold br-text-primary">Database</div>
-              <div className="text-[11px] br-text-muted mt-0.5">
-                MySQL · briefready_db
-              </div>
+              <div className="text-[11px] br-text-muted mt-0.5">MySQL 8.0</div>
             </div>
           </div>
         </div>
@@ -105,7 +160,7 @@ export default function SettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader title="Product integrity commitments" subtitle="Enforced across implemented modules" />
+        <CardHeader title="Product integrity commitments" subtitle="Enforced across all modules" />
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs br-text-secondary">
           {[
             'Original client requests remain read-only',
@@ -113,7 +168,7 @@ export default function SettingsPage() {
             'Missing information stays distinct from exclusions',
             'No fabricated stats, prices, or mock activities',
             'Per-user ownership enforced server-side',
-            'No silent fallback to fake data on API failure',
+            'Honest notification & estimation status labels',
           ].map((item) => (
             <li key={item} className="flex items-start gap-2">
               <Check className="h-3.5 w-3.5 text-[var(--brand-primary)] shrink-0 mt-0.5" />

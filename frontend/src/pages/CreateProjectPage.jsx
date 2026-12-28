@@ -17,6 +17,7 @@ export default function CreateProjectPage() {
     project_name: '',
     client_name: '',
     client_email: '',
+    client_phone: '',
     category: PROJECT_CATEGORIES[0],
     original_request: '',
     deadline: '',
@@ -68,6 +69,7 @@ export default function CreateProjectPage() {
         project_name: form.project_name.trim(),
         client_name: form.client_name.trim(),
         client_email: form.client_email.trim() || null,
+        client_phone: form.client_phone.trim() || null,
         category: form.category,
         original_request: form.original_request.trim(),
         deadline: form.deadline || null,
@@ -141,7 +143,15 @@ export default function CreateProjectPage() {
                   onChange={(e) => updateField('client_email', e.target.value)}
                 />
               </FormField>
-              <FormField label="Category" className="md:col-span-2">
+              <FormField label="Client WhatsApp phone (optional)" hint="With country code, e.g. +919876543210">
+                <Input
+                  type="tel"
+                  placeholder="+919876543210"
+                  value={form.client_phone}
+                  onChange={(e) => updateField('client_phone', e.target.value)}
+                />
+              </FormField>
+              <FormField label="Category">
                 <Select value={form.category} onChange={(e) => updateField('category', e.target.value)}>
                   {PROJECT_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>

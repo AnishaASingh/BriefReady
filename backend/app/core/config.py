@@ -36,10 +36,39 @@ class Settings(BaseSettings):
     # AI Provider Configuration (provider-agnostic; no hardcoded keys)
     ai_provider: str = "gemini"  # gemini | groq | openai
     ai_api_key: str | None = None
-    ai_model: str = "gemini-2.5-flash"
+    ai_model: str | None = None  # Falls back to provider-specific default if unset
     ai_base_url: str | None = None
     ai_timeout_seconds: float = 45.0
     ai_temperature: float = 0.1
+
+    # Public frontend URL for generating full client review / approval links
+    frontend_base_url: str = "http://127.0.0.1:5173"
+
+    # Dedicated Judge Demo Account (strictly isolated non-admin workspace)
+    demo_account_enabled: bool = True
+    demo_account_email: str = "demo@briefready.app"
+    demo_account_password: str = "BriefReadyDemo2026!"
+    demo_account_name: str = "Judge Demo Workspace"
+
+    # Email Notification Configuration (backend-only secrets)
+    # Supported: smtp | resend
+    email_provider: str = "smtp"
+    email_from: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_use_tls: bool = True
+    resend_api_key: str | None = None
+
+    # WhatsApp Notification Configuration (backend-only secrets)
+    # Supported: meta | twilio
+    whatsapp_provider: str = "meta"
+    whatsapp_api_token: str | None = None
+    whatsapp_phone_number_id: str | None = None
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
+    twilio_whatsapp_from: str | None = None
 
     @property
     def sqlalchemy_database_uri(self) -> str:

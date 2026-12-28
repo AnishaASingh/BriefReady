@@ -22,6 +22,7 @@ const BriefApprovalPage = lazy(() => import('../pages/BriefApprovalPage'));
 const BriefApprovalPublicPage = lazy(() => import('../pages/BriefApprovalPublicPage'));
 const ScopeChangePage = lazy(() => import('../pages/ScopeChangePage'));
 const PublicScopeChangeReviewPage = lazy(() => import('../pages/PublicScopeChangeReviewPage'));
+const EstimationPage = lazy(() => import('../pages/EstimationPage'));
 const ProjectMonitoringPage = lazy(() => import('../pages/ProjectMonitoringPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 
@@ -52,6 +53,7 @@ export function AppRoutes() {
             <Route path="/decision-inbox" element={<ClientDecisionInboxPage />} />
             <Route path="/brief-approval" element={<BriefApprovalPage />} />
             <Route path="/scope-changes" element={<ScopeChangePage />} />
+            <Route path="/estimation" element={<EstimationPage />} />
             <Route path="/reports" element={<ProjectMonitoringPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<NotFoundPage />} />

@@ -7,7 +7,7 @@ from app.services.ai.base_provider import AIInvalidResponseError
 
 
 def _normalize_whitespace(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().lower()
+    return re.sub(r"\s+", " ", text, flags=re.UNICODE).strip().casefold()
 
 
 def _strip_code_fences(raw_text: str) -> str:

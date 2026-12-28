@@ -147,6 +147,14 @@ export function AppProvider({ children }) {
     [addToast]
   );
 
+  const demoLogin = useCallback(async () => {
+    const data = await authService.demoLogin();
+    setAuthUser(data.user);
+    setAuthStatus('authenticated');
+    addToast('Entered the isolated Demo Workspace.', 'success');
+    return data.user;
+  }, [addToast]);
+
   const register = useCallback(
     async (payload) => {
       const data = await authService.register(payload);
@@ -213,6 +221,7 @@ export function AppProvider({ children }) {
     authUser,
     authStatus,
     login,
+    demoLogin,
     register,
     logout,
     // Real backend projects & dashboard

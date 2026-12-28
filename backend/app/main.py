@@ -4,7 +4,20 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.routes import auth, briefs, client_reviews, dashboard, monitoring, projects, requirements, scope_changes, understanding, validation
+from app.api.routes import (
+    auth,
+    briefs,
+    client_reviews,
+    dashboard,
+    estimation,
+    monitoring,
+    notifications,
+    projects,
+    requirements,
+    scope_changes,
+    understanding,
+    validation,
+)
 from app.core.config import get_settings
 from app.database.connection import check_database_connection
 
@@ -84,4 +97,6 @@ app.include_router(briefs.public_router, prefix="/api")
 app.include_router(scope_changes.router, prefix="/api")
 app.include_router(scope_changes.public_router, prefix="/api")
 app.include_router(monitoring.router, prefix="/api")
+app.include_router(estimation.router, prefix="/api")
+app.include_router(notifications.router, prefix="/api")
 app.include_router(dashboard.router, prefix="/api")

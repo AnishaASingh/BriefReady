@@ -14,8 +14,10 @@ def test_dashboard_summary_counts_real_user_projects_only(client):
     empty = client.get("/api/dashboard/summary", headers=headers)
     assert empty.status_code == 200
     assert empty.json()["total_projects"] == 0
-    assert empty.json()["decisions_module_connected"] is False
-    assert empty.json()["projects_with_pending_decisions"] is None
+    assert empty.json()["decisions_module_connected"] is True
+    assert empty.json()["scope_changes_module_connected"] is True
+    assert empty.json()["projects_with_pending_decisions"] == 0
+    assert empty.json()["pending_scope_changes"] == 0
 
     # Add 2 projects for Freelancer One, 1 for Freelancer Two
     p1 = client.post(
@@ -67,4 +69,5 @@ def test_dashboard_summary_counts_real_user_projects_only(client):
     assert summary["awaiting_client_review"] == 1
     assert len(summary["recently_updated_projects"]) == 2
     assert len(summary["recent_activity"]) == 2
-    assert summary["pending_scope_changes"] is None
+    assert summary["pending_scope_changes"] == 0
+    assert summary["projects_with_pending_decisions"] == 0

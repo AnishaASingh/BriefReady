@@ -8,3 +8,5 @@ export { clientReviewService } from './clientReviewService';
 export { briefService } from './briefService';
 export { scopeChangeService } from './scopeChangeService';
 export { monitoringService } from './monitoringService';
+export { estimationService } from './estimationService';
+export { notificationService } from './notificationService';

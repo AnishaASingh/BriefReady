@@ -7,6 +7,7 @@ from app.models.user import User
 from app.schemas.requirement import (
     AmbiguityOut,
     AmbiguityUpdate,
+    AnalyzeRequest,
     ImportantDecisionOut,
     MissingInformationOut,
     RequirementAnalysisOut,
@@ -26,10 +27,14 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["Requirement Intellige
 )
 def analyze_project_requirements(
     project_id: int,
+    payload: AnalyzeRequest | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return requirement_service.run_project_analysis(db, current_user.id, project_id)
+    language = payload.language if payload else "en"
+    return requirement_service.run_project_analysis(
+        db, current_user.id, project_id, language=language
+    )
 
 
 @router.get("/requirements", response_model=RequirementAnalysisOut | None)

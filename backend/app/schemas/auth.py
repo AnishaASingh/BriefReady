@@ -40,3 +40,11 @@ class AuthResponse(BaseModel):
 
 class MessageResponse(BaseModel):
     message: str
+
+
+class DemoInfoResponse(BaseModel):
+    enabled: bool
+    email: str | None = None
+    password: str | None = None
+    full_name: str | None = None
+    note: str | None = None

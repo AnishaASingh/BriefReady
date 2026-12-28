@@ -23,6 +23,7 @@ import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, Textarea } from '../components/ui/FormInput';
 import { EmptyState, LoadingState, ErrorState } from '../components/ui/States';
+import { SendNotificationModal } from '../components/notifications/SendNotificationModal';
 
 const DISPLAY_STATUS = {
   draft: 'Draft',
@@ -242,6 +243,7 @@ export default function BriefApprovalPage({ embeddedProjectId = null, embeddedPr
   const [expiresDays, setExpiresDays] = useState(14);
   const [publishing, setPublishing] = useState(false);
   const [revokeOpen, setRevokeOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editObjective, setEditObjective] = useState('');
@@ -655,6 +657,9 @@ export default function BriefApprovalPage({ embeddedProjectId = null, embeddedPr
                       >
                         Copy
                       </Button>
+                      <Button size="sm" variant="secondary" icon={Send} onClick={() => setNotifyOpen(true)}>
+                        Notify client
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -743,6 +748,19 @@ export default function BriefApprovalPage({ embeddedProjectId = null, embeddedPr
         message="The client will immediately lose access to this approval link."
         confirmLabel="Revoke"
         variant="danger"
+      />
+
+      <SendNotificationModal
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        projectId={resolvedProjectId}
+        projectName={selectedProject?.project_name}
+        eventType="brief_approval"
+        actionUrl={latestShareLink?.url || ''}
+        defaultEmail={selectedProject?.client?.client_email || ''}
+        defaultPhone={selectedProject?.client?.client_phone || ''}
+        relatedEntityType="project_brief"
+        relatedEntityId={detail?.id || null}
       />
     </div>
   );

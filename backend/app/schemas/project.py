@@ -23,12 +23,14 @@ class ClientSummary(BaseModel):
     id: int
     client_name: str
     client_email: EmailStr | None = None
+    client_phone: str | None = None
 
 
 class ProjectCreate(BaseModel):
     project_name: str = Field(..., min_length=2, max_length=200)
     client_name: str = Field(..., min_length=1, max_length=150)
     client_email: EmailStr | None = None
+    client_phone: str | None = Field(default=None, max_length=32)
     category: str = Field(default="Web Application", min_length=2, max_length=100)
     original_request: str = Field(..., min_length=20, max_length=20000)
     deadline: date | None = None
@@ -61,6 +63,7 @@ class ProjectUpdate(BaseModel):
     project_name: str | None = Field(default=None, min_length=2, max_length=200)
     client_name: str | None = Field(default=None, min_length=1, max_length=150)
     client_email: EmailStr | None = None
+    client_phone: str | None = Field(default=None, max_length=32)
     category: str | None = Field(default=None, min_length=2, max_length=100)
     deadline: date | None = None
     estimated_budget: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)

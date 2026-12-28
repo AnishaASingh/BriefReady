@@ -5,7 +5,7 @@ from app.api.dependencies import get_current_user
 from app.core.config import get_settings
 from app.database.connection import get_db
 from app.models.user import User
-from app.schemas.auth import AuthResponse, LoginRequest, MessageResponse, RegisterRequest
+from app.schemas.auth import AuthResponse, DemoInfoResponse, LoginRequest, MessageResponse, RegisterRequest
 from app.schemas.user import UserOut
 from app.services import auth_service
 
@@ -94,6 +94,31 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     auth_service.revoke_refresh_token(db, raw_refresh)
     _clear_refresh_cookie(response)
     return MessageResponse(message="Signed out successfully.")
+
+
+@router.get("/demo-info", response_model=DemoInfoResponse)
+def get_demo_info():
+    settings = get_settings()
+    if not settings.demo_account_enabled:
+        return DemoInfoResponse(enabled=False, note="Demo access is disabled.")
+    return DemoInfoResponse(
+        enabled=True,
+        email=settings.demo_account_email,
+        password=settings.demo_account_password,
+        full_name=settings.demo_account_name,
+        note="Isolated judge evaluation workspace. Cannot view or modify other users' projects.",
+    )
+
+
+@router.post("/demo-login", response_model=AuthResponse)
+def demo_login(response: Response, db: Session = Depends(get_db)):
+    user, access_token, refresh_token, expires_in = auth_service.authenticate_demo_user(db)
+    _set_refresh_cookie(response, refresh_token)
+    return AuthResponse(
+        access_token=access_token,
+        expires_in=expires_in,
+        user=UserOut.model_validate(user),
+    )
 
 
 @router.get("/me", response_model=UserOut)

@@ -28,6 +28,7 @@ import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { FormField, Input, Textarea, Select } from '../components/ui/FormInput';
 import { EmptyState, LoadingState, ErrorState } from '../components/ui/States';
+import { SendNotificationModal } from '../components/notifications/SendNotificationModal';
 
 const STATUS_LABELS = {
   draft: 'Draft',
@@ -126,6 +127,7 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
 
   const resolvedProjectId =
     embeddedProjectId ??
+    (searchParams.get('projectId') ? Number(searchParams.get('projectId')) : null) ??
     (searchParams.get('project') ? Number(searchParams.get('project')) : null) ??
     activeProjectId ??
     projects[0]?.id ??
@@ -173,6 +175,7 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
   const [expiresDays, setExpiresDays] = useState(14);
   const [freshShareUrl, setFreshShareUrl] = useState('');
   const [revokeOpen, setRevokeOpen] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
 
   const loadList = useCallback(async (preferredId = null) => {
     if (!resolvedProjectId) return;
@@ -1020,6 +1023,9 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
                           <Button variant="secondary" icon={Copy} onClick={copyShareUrl}>
                             Copy
                           </Button>
+                          <Button variant="secondary" icon={Send} onClick={() => setNotifyOpen(true)}>
+                            Notify client
+                          </Button>
                         </div>
                       </div>
                     )}
@@ -1238,6 +1244,19 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
         message="The currently shared URL will stop working immediately. You can publish a new link later."
         confirmLabel="Revoke link"
         variant="danger"
+      />
+
+      <SendNotificationModal
+        open={notifyOpen}
+        onClose={() => setNotifyOpen(false)}
+        projectId={resolvedProjectId}
+        projectName={projectObj?.project_name}
+        eventType="scope_change"
+        actionUrl={freshShareUrl || ''}
+        defaultEmail={projectObj?.client?.client_email || ''}
+        defaultPhone={projectObj?.client?.client_phone || ''}
+        relatedEntityType="scope_change"
+        relatedEntityId={detail?.id || null}
       />
     </div>
   );

@@ -8,6 +8,8 @@ export const ENDPOINTS = {
   AUTH: {
     REGISTER: '/auth/register',
     LOGIN: '/auth/login',
+    DEMO_INFO: '/auth/demo-info',
+    DEMO_LOGIN: '/auth/demo-login',
     REFRESH: '/auth/refresh',
     LOGOUT: '/auth/logout',
     ME: '/auth/me',
@@ -25,7 +27,7 @@ export const ENDPOINTS = {
     SUMMARY: '/dashboard/summary',
   },
 
-  // Planned future backend modules (not yet implemented server-side)
+  // Live backend modules (MySQL-backed FastAPI REST API)
   REQUIREMENTS: {
     ANALYZE: (projectId) => `/projects/${projectId}/requirements/analyze`,
     LATEST: (projectId) => `/projects/${projectId}/requirements`,
@@ -106,5 +108,18 @@ export const ENDPOINTS = {
     ACTIVITY: (projectId, limit = 100) => `/projects/${projectId}/monitoring/activity?limit=${limit}`,
     REPORT: (projectId, reportType) => `/projects/${projectId}/reports/${reportType}`,
     EXPORT_CSV: (projectId, reportType) => `/projects/${projectId}/reports/${reportType}/export-csv`,
+  },
+  ESTIMATIONS: {
+    GENERATE: (projectId) => `/projects/${projectId}/estimations/generate`,
+    LIST: (projectId) => `/projects/${projectId}/estimations`,
+    LATEST: (projectId) => `/projects/${projectId}/estimations/latest`,
+    DETAIL: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
+    ADJUST: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
+    DELETE: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
+  },
+  NOTIFICATIONS: {
+    STATUS: '/notifications/status',
+    LIST: (projectId, limit = 50) => `/projects/${projectId}/notifications?limit=${limit}`,
+    SEND: (projectId) => `/projects/${projectId}/notifications/send`,
   },
 };

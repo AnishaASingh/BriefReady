@@ -105,6 +105,16 @@ class OpenAICompatibleProvider(BaseAIProvider):
         try:
             with httpx.Client(timeout=self._timeout) as client:
                 response = client.post(url, json=payload, headers=headers)
+                # Some providers (e.g. Groq) occasionally return HTTP 400 json_validate_failed
+                # on multilingual/Devanagari outputs when response_format=json_object is strict.
+                # Retry once without response_format; BriefReady's parser validates strictly anyway.
+                if response.status_code == 400 and (
+                    "json_validate_failed" in response.text.lower()
+                    or "response_format" in response.text.lower()
+                ):
+                    logger.info("Retrying OpenAI-compatible request without strict response_format")
+                    fallback_payload = {k: v for k, v in payload.items() if k != "response_format"}
+                    response = client.post(url, json=fallback_payload, headers=headers)
         except httpx.TimeoutException as exc:
             logger.warning("OpenAI-compatible request timed out after %.1fs", self._timeout)
             raise AITimeoutError("AI analysis request timed out. Please retry.") from exc
@@ -130,6 +140,24 @@ class OpenAICompatibleProvider(BaseAIProvider):
         return str(content).strip()
 
 
+def _resolve_model(provider_name: str, configured_model: str | None) -> str:
+    model = (configured_model or "").strip()
+    if provider_name == "gemini":
+        if not model:
+            return "gemini-2.5-flash"
+        return model
+    if provider_name == "groq":
+        # Guard against leftover Gemini default or retired llama-3.3-70b-versatile
+        if not model or model.lower().startswith("gemini-"):
+            return "openai/gpt-oss-120b"
+        return model
+    if provider_name == "openai":
+        if not model or model.lower().startswith("gemini-"):
+            return "gpt-4o-mini"
+        return model
+    return model
+
+
 def get_ai_provider() -> BaseAIProvider:
     settings = get_settings()
     provider_name = (settings.ai_provider or "").strip().lower()
@@ -140,10 +168,12 @@ def get_ai_provider() -> BaseAIProvider:
             "AI provider API key is not configured. Set AI_PROVIDER, AI_API_KEY, and AI_MODEL in backend/.env."
         )
 
+    resolved_model = _resolve_model(provider_name, settings.ai_model)
+
     if provider_name == "gemini":
         return GeminiProvider(
             api_key=api_key,
-            model_name=settings.ai_model or "gemini-2.5-flash",
+            model_name=resolved_model,
             timeout_seconds=settings.ai_timeout_seconds,
             temperature=settings.ai_temperature,
         )
@@ -151,7 +181,7 @@ def get_ai_provider() -> BaseAIProvider:
     if provider_name == "groq":
         return OpenAICompatibleProvider(
             api_key=api_key,
-            model_name=settings.ai_model or "llama-3.3-70b-versatile",
+            model_name=resolved_model,
             base_url=settings.ai_base_url or "https://api.groq.com/openai/v1",
             timeout_seconds=settings.ai_timeout_seconds,
             temperature=settings.ai_temperature,
@@ -160,7 +190,7 @@ def get_ai_provider() -> BaseAIProvider:
     if provider_name == "openai":
         return OpenAICompatibleProvider(
             api_key=api_key,
-            model_name=settings.ai_model or "gpt-4o-mini",
+            model_name=resolved_model,
             base_url=settings.ai_base_url or "https://api.openai.com/v1",
             timeout_seconds=settings.ai_timeout_seconds,
             temperature=settings.ai_temperature,

@@ -619,7 +619,7 @@ export default function ProjectMonitoringPage({ embeddedProjectId = null, embedd
               <Card className="space-y-4">
                 <CardHeader
                   title="Risk overview"
-                  subtitle="Uses Task 6 prioritisation heuristic (P = Impact × Uncertainty × Dependency, max 125)."
+                  subtitle="Prioritisation score = Impact × Uncertainty × Dependency (each 1–5, max 125)."
                   action={
                     <Button size="sm" variant="ghost" iconRight={ArrowRight} onClick={() => navigate(`/projects/${resolvedProjectId}?tab=understanding`)}>
                       Open Risk Radar

@@ -50,6 +50,9 @@ class RequirementAnalysis(Base):
     analysis_status: Mapped[str] = mapped_column(
         String(32), nullable=False, default="completed", index=True
     )
+    analysis_language: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="en"
+    )
     ai_provider: Mapped[str | None] = mapped_column(String(64), nullable=True)
     model_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
 
