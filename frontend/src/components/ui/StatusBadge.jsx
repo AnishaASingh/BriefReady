@@ -25,7 +25,6 @@ const STATUS_STYLES = {
   'Intake Captured': 'bg-[var(--bg-subtle)] br-text-secondary br-border',
   'Not started': 'bg-[var(--bg-subtle)] br-text-muted br-border',
   'Next Step': 'bg-[var(--brand-soft)] text-[var(--brand-text)] border-[var(--brand-soft-border)]',
-  'Coming next': 'bg-[var(--bg-subtle)] br-text-secondary br-border',
   Unavailable: 'bg-[var(--bg-subtle)] br-text-muted br-border',
   Archived: 'bg-[var(--bg-subtle)] br-text-muted br-border',
   Open: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
@@ -88,6 +87,13 @@ const STATUS_STYLES = {
   Optional: 'bg-[var(--bg-subtle)] br-text-secondary br-border',
   Medium: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
   Low: 'bg-[var(--bg-subtle)] br-text-secondary br-border',
+
+  // AI Provenance & Trust Labels
+  'AI-generated': 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-200 dark:border-indigo-500/30',
+  'Source verified': 'bg-[#ECFDF3] text-[#067647] border-[#ABEFC6] dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30',
+  'Human-reviewed': 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-500/15 dark:text-sky-200 dark:border-sky-500/30',
+  Unresolved: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
+  'Sample seed': 'bg-[var(--bg-subtle)] br-text-muted br-border',
 };
 
 const DOT_COLORS = {
@@ -110,6 +116,11 @@ const DOT_COLORS = {
   'Brief Proposed': 'bg-[var(--brand-primary)]',
   'In Progress': 'bg-[var(--brand-primary)]',
   'Intake Captured': 'bg-[#667085]',
+  'AI-generated': 'bg-indigo-500',
+  'Source verified': 'bg-[#12B76A]',
+  'Human-reviewed': 'bg-sky-500',
+  Unresolved: 'bg-[#F79009]',
+  'Sample seed': 'bg-[#8D96A5]',
 };
 
 export function StatusBadge({ label, dot = false, dashed = false, className = '' }) {

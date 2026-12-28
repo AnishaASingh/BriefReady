@@ -19,9 +19,11 @@ import {
   Activity,
   LayoutDashboard,
   ArrowRight,
+  CheckCircle2,
+  Circle,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { projectService, requirementService } from '../api/services';
+import { monitoringService, projectService, requirementService } from '../api/services';
 import { PROJECT_CATEGORIES } from '../data/constants';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -93,6 +95,7 @@ export default function ProjectDetailPage() {
   const activeTab = searchParams.get('tab') || 'overview';
   const [project, setProject] = useState(null);
   const [latestAnalysisMeta, setLatestAnalysisMeta] = useState(undefined); // undefined=loading, null=none, obj=exists
+  const [monitoringMeta, setMonitoringMeta] = useState(undefined); // undefined=loading, null=unavailable, obj=exists
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -109,11 +112,15 @@ export default function ProjectDetailPage() {
       const data = await projectService.getById(projectId);
       setProject(data);
       setActiveProjectId(data.id);
-      // Read-only check for existing analysis — never triggers paid AI calls
+      // Read-only checks for existing analysis & monitoring — never triggers paid AI calls
       requirementService
         .getLatest(data.id)
         .then((res) => setLatestAnalysisMeta(res || null))
         .catch(() => setLatestAnalysisMeta(null));
+      monitoringService
+        .getOverview(data.id)
+        .then((res) => setMonitoringMeta(res || null))
+        .catch(() => setMonitoringMeta(null));
     } catch (err) {
       setError(err.message || 'Project could not be loaded.');
     } finally {
@@ -363,6 +370,88 @@ export default function ProjectDetailPage() {
                 </Button>
               </div>
             </Card>
+
+            {/* Real DB-backed Project Clarity Checklist */}
+            {monitoringMeta && (
+              <Card>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b br-border">
+                  <div>
+                    <h3 className="text-sm font-semibold br-text-primary">Project clarity checklist</h3>
+                    <p className="text-[11px] br-text-muted">
+                      Calculated live from saved database records — no estimated or placeholder metrics.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-semibold br-text-primary tabular-nums">
+                      {monitoringMeta.readiness?.score ?? 0}%
+                    </span>
+                    <StatusBadge label={monitoringMeta.readiness?.level || 'Not Ready'} dot />
+                  </div>
+                </div>
+                <ul className="divide-y br-border text-xs">
+                  {[
+                    {
+                      label: 'Original client request captured',
+                      done: Boolean(project.original_request),
+                      detail: 'Locked read-only as source of truth',
+                      tab: 'overview',
+                    },
+                    {
+                      label: 'Requirement analysis completed',
+                      done: Boolean(monitoringMeta.requirement_health?.has_analysis),
+                      detail: monitoringMeta.requirement_health?.has_analysis
+                        ? `v${monitoringMeta.requirement_health.latest_analysis_version} · ${monitoringMeta.requirement_health.confirmed_requirements} confirmed, ${monitoringMeta.requirement_health.open_critical_missing} critical missing`
+                        : 'Run AI analysis in EN, HI, or MR',
+                      tab: 'requirements',
+                    },
+                    {
+                      label: 'Client decision review submitted',
+                      done: (monitoringMeta.decision_status?.submitted_reviews ?? 0) > 0,
+                      detail:
+                        (monitoringMeta.decision_status?.submitted_reviews ?? 0) > 0
+                          ? `${monitoringMeta.decision_status.submitted_reviews} review submitted`
+                          : monitoringMeta.decision_status?.published_reviews > 0
+                          ? `${monitoringMeta.decision_status.published_reviews} active link awaiting client`
+                          : 'No client review published yet',
+                      tab: 'decisions',
+                    },
+                    {
+                      label: 'Project brief approved',
+                      done: Boolean(monitoringMeta.brief_approval?.latest_approved_version),
+                      detail: monitoringMeta.brief_approval?.latest_approved_version
+                        ? `Approved v${monitoringMeta.brief_approval.latest_approved_version}`
+                        : monitoringMeta.brief_approval?.pending_client_approval
+                        ? 'Published brief awaiting client sign-off'
+                        : 'Generate and publish brief for client approval',
+                      tab: 'brief',
+                    },
+                  ].map((item) => (
+                    <li key={item.label} className="py-2.5 flex items-center justify-between gap-3">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {item.done ? (
+                          <CheckCircle2 className="h-4 w-4 text-[#12B76A] shrink-0 mt-0.5" />
+                        ) : (
+                          <Circle className="h-4 w-4 br-text-muted shrink-0 mt-0.5" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-medium br-text-primary">{item.label}</div>
+                          <div className="text-[11px] br-text-muted">{item.detail}</div>
+                        </div>
+                      </div>
+                      {item.tab !== 'overview' && (
+                        <button
+                          type="button"
+                          onClick={() => setSearchParams({ tab: item.tab })}
+                          className="text-[11px] font-medium text-[var(--brand-primary)] hover:underline shrink-0 cursor-pointer"
+                        >
+                          {item.done ? 'View' : 'Open'}
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
           </div>
 
           <aside className="lg:col-span-4 space-y-4">

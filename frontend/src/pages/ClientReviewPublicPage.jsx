@@ -115,6 +115,16 @@ export default function ClientReviewPublicPage() {
   };
 
   const handleSubmit = async () => {
+    const missingRequired = (review?.decisions || []).filter(
+      (d) => d.is_required && !answers[d.public_key]
+    );
+    if (missingRequired.length > 0) {
+      setFeedback({
+        type: 'error',
+        message: `Please answer or defer ${missingRequired.length} required decision${missingRequired.length === 1 ? '' : 's'} before submitting.`,
+      });
+      return;
+    }
     setSubmitting(true);
     setFeedback(null);
     try {
@@ -215,6 +225,26 @@ export default function ClientReviewPublicPage() {
           <p className="text-sm br-text-secondary leading-relaxed max-w-2xl">
             {review.intro_message}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] br-text-muted">
+            <span>No login needed</span>
+            <span>·</span>
+            <span>Save progress anytime</span>
+            <span>·</span>
+            <span>Defer anything you&rsquo;re unsure about</span>
+            {review.expires_at && (
+              <>
+                <span>·</span>
+                <span>
+                  Link expires{' '}
+                  {new Date(review.expires_at).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                  })}
+                </span>
+              </>
+            )}
+          </div>
         </section>
 
         {feedback && (
@@ -384,11 +414,11 @@ export default function ClientReviewPublicPage() {
             <Shield className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
             Submitting records your preferences — it is not a legal contract.
           </span>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button variant="secondary" icon={Save} disabled={saving || submitting} onClick={handleSaveProgress}>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0 w-full sm:w-auto">
+            <Button className="w-full sm:w-auto" variant="secondary" icon={Save} disabled={saving || submitting} onClick={handleSaveProgress}>
               {saving ? 'Saving...' : 'Save progress'}
             </Button>
-            <Button icon={Send} disabled={saving || submitting} onClick={handleSubmit}>
+            <Button className="w-full sm:w-auto" icon={Send} disabled={saving || submitting} onClick={handleSubmit}>
               {submitting ? 'Submitting...' : 'Submit review'}
             </Button>
           </div>

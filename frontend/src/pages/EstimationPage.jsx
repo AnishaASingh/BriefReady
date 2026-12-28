@@ -10,6 +10,7 @@ import {
   Save,
   Pencil,
   Trash2,
+  Download,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -200,6 +201,24 @@ export default function EstimationPage({ embeddedProjectId = null, embeddedProje
       addToast('Estimation version deleted.', 'info');
     } catch (err) {
       addToast(err.message || 'Could not delete estimation.', 'warning');
+    }
+  };
+
+  const handleExportCsv = async () => {
+    if (!estimation) return;
+    try {
+      const { blob, filename } = await estimationService.exportCsv(resolvedProjectId, estimation.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      addToast('Estimation CSV exported.', 'success');
+    } catch (err) {
+      addToast(err.message || 'Could not export estimation CSV.', 'warning');
     }
   };
 
@@ -420,7 +439,10 @@ export default function EstimationPage({ embeddedProjectId = null, embeddedProje
               Saved {formatDateTime(estimation.created_at)}
               {estimation.adjustment_note ? ` · Adjustment note: "${estimation.adjustment_note}"` : ''}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" icon={Download} onClick={handleExportCsv}>
+                Export CSV
+              </Button>
               <Button size="sm" variant="secondary" icon={Pencil} onClick={openAdjustModal}>
                 Adjust manually
               </Button>

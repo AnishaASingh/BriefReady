@@ -123,6 +123,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [confirmAnalyzeOpen, setConfirmAnalyzeOpen] = useState(false);
+  const [freshlyRanVersion, setFreshlyRanVersion] = useState(null);
 
   const [editingReq, setEditingReq] = useState(null);
   const [reqForm, setReqForm] = useState({});
@@ -157,6 +158,7 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
   }, []);
 
   useEffect(() => {
+    setFreshlyRanVersion(null);
     loadAnalysis(resolvedProjectId, null);
     setStatusFilter('all');
   }, [resolvedProjectId, loadAnalysis]);
@@ -169,12 +171,13 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
       const result = await requirementService.analyze(resolvedProjectId, selectedLanguage);
       setAnalysis(result);
       setSelectedVersion(result.analysis_version);
+      setFreshlyRanVersion(result.analysis_version);
       const historyData = await requirementService.getHistory(resolvedProjectId);
       setHistory(historyData || []);
       setStatusFilter('all');
-      addToast(`Analysis v${result.analysis_version} completed and saved.`, 'success');
+      addToast(`Fresh analysis v${result.analysis_version} completed and saved.`, 'success');
     } catch (err) {
-      setAnalyzeError(err.message || 'AI analysis could not be completed.');
+      setAnalyzeError(err.message || 'AI analysis could not be completed. No fallback data was saved.');
       addToast(err.message || 'AI analysis unavailable.', 'warning');
     } finally {
       setAnalyzing(false);
@@ -256,6 +259,46 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
     }
   };
 
+  const handleUpdateMissingStatus = async (itemId, nextStatus) => {
+    if (!resolvedProjectId) return;
+    try {
+      const updated = await requirementService.updateMissingInformation(
+        resolvedProjectId,
+        itemId,
+        { status: nextStatus }
+      );
+      setAnalysis((prev) => ({
+        ...prev,
+        missing_information: (prev.missing_information || []).map((m) =>
+          m.id === updated.id ? updated : m
+        ),
+      }));
+      addToast(`Missing info marked ${nextStatus}.`, 'success');
+    } catch (err) {
+      addToast(err.message || 'Could not update missing information status.', 'warning');
+    }
+  };
+
+  const handleUpdateDecisionStatus = async (decisionId, nextStatus) => {
+    if (!resolvedProjectId) return;
+    try {
+      const updated = await requirementService.updateImportantDecision(
+        resolvedProjectId,
+        decisionId,
+        { status: nextStatus }
+      );
+      setAnalysis((prev) => ({
+        ...prev,
+        important_decisions: (prev.important_decisions || []).map((d) =>
+          d.id === updated.id ? updated : d
+        ),
+      }));
+      addToast(`Decision marked ${nextStatus}.`, 'success');
+    } catch (err) {
+      addToast(err.message || 'Could not update decision status.', 'warning');
+    }
+  };
+
   const filteredRequirements = useMemo(() => {
     const reqs = analysis?.requirements || [];
     if (statusFilter === 'all') return reqs;
@@ -290,6 +333,8 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
   const counts = analysis?.counts || { confirmed: 0, unclear: 0, missing: 0, review: 0 };
   const totalReqs = counts.confirmed + counts.unclear + counts.missing + counts.review;
   const hasAnalysis = Boolean(analysis);
+  const isSeededSample = analysis?.ai_provider === 'seeded_sample';
+  const isFreshResult = hasAnalysis && freshlyRanVersion === analysis.analysis_version && !isSeededSample;
 
   return (
     <div className="space-y-6">
@@ -320,7 +365,11 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
           <p className="text-xs br-text-muted">
             {selectedProject.project_name} ·{' '}
             {hasAnalysis
-              ? `Analysed ${formatDateTime(analysis.created_at)}${analysis.ai_provider ? ` via ${analysis.ai_provider} (${analysis.model_name})` : ''}`
+              ? isSeededSample
+                ? `Saved sample snapshot from ${formatDateTime(analysis.created_at)} — run Analyse again for a live AI analysis.`
+                : isFreshResult
+                ? `Fresh live analysis saved ${formatDateTime(analysis.created_at)}${analysis.ai_provider ? ` via ${analysis.ai_provider} (${analysis.model_name})` : ''}`
+                : `Saved analysis snapshot from ${formatDateTime(analysis.created_at)}${analysis.ai_provider ? ` via ${analysis.ai_provider} (${analysis.model_name})` : ''}`
               : 'Select an output language and run analysis to extract structured requirements.'}
           </p>
         </div>
@@ -400,8 +449,10 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="h-4 w-4 text-[#B54708] shrink-0 mt-0.5" />
             <div>
-              <strong className="font-semibold block">Analysis unavailable</strong>
-              <span className="mt-0.5 block leading-relaxed">{analyzeError}</span>
+              <strong className="font-semibold block">Live AI analysis failed</strong>
+              <span className="mt-0.5 block leading-relaxed">
+                {analyzeError} No hardcoded or placeholder results were substituted.
+              </span>
             </div>
           </div>
           <Button size="sm" variant="secondary" onClick={handleRunAnalysis} disabled={analyzing}>
@@ -593,15 +644,28 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                   />
                 ) : (
                   <div className="br-surface rounded-xl divide-y br-border overflow-hidden">
-                    {filteredRequirements.map((req) => (
+                    {filteredRequirements.map((req) => {
+                      const isHumanReviewed =
+                        req.review_status === 'approved' || req.review_status === 'rejected';
+                      const isSourceVerified =
+                        Boolean(req.source_phrase) && req.classification === 'confirmed';
+                      const isUnresolved =
+                        req.classification === 'unclear' ||
+                        req.classification === 'missing' ||
+                        req.classification === 'review' ||
+                        req.review_status === 'needs_clarification';
+                      return (
                       <article key={req.id} className="p-5 space-y-3">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <StatusBadge label={DISPLAY_CLASS[req.classification] || req.classification} dot />
-                              <span className="text-[11px] font-medium br-text-muted">{req.category}</span>
-                              <span className="br-text-muted">·</span>
                               <StatusBadge label={DISPLAY_REVIEW[req.review_status] || req.review_status} />
+                              <StatusBadge label={isSeededSample ? 'Sample seed' : 'AI-generated'} />
+                              {isSourceVerified && <StatusBadge label="Source verified" />}
+                              {isHumanReviewed && <StatusBadge label="Human-reviewed" />}
+                              {isUnresolved && <StatusBadge label="Unresolved" />}
+                              <span className="text-[11px] font-medium br-text-muted pl-0.5">{req.category}</span>
                             </div>
                             <h3 className="text-[15px] font-semibold br-text-primary">{req.title}</h3>
                           </div>
@@ -627,7 +691,8 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                           <span className="font-medium br-text-secondary">Classification reason:</span> {req.reason}
                         </p>
                       </article>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </section>
@@ -659,9 +724,21 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                         <div className="divide-y br-border rounded-lg border br-border overflow-hidden">
                           {group.items.map((m) => (
                             <div key={m.id} className="p-3.5 bg-[var(--bg-surface)] space-y-1">
-                              <div className="flex items-center justify-between gap-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs font-semibold br-text-primary">{m.title}</span>
-                                <StatusBadge label={group.label} />
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <StatusBadge label={group.label} />
+                                  <select
+                                    aria-label={`Status for ${m.title}`}
+                                    value={m.status || 'open'}
+                                    onChange={(e) => handleUpdateMissingStatus(m.id, e.target.value)}
+                                    className="rounded border br-border bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium br-text-primary focus:border-[var(--brand-primary)] focus:outline-none"
+                                  >
+                                    <option value="open">Open</option>
+                                    <option value="answered">Answered</option>
+                                    <option value="deferred">Deferred</option>
+                                  </select>
+                                </div>
                               </div>
                               <p className="text-xs br-text-muted">{m.description}</p>
                               <p className="text-xs font-medium text-[var(--brand-text)] pt-0.5">
@@ -688,9 +765,20 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                   <div className="divide-y br-border">
                     {analysis.important_decisions.map((d) => (
                       <div key={d.id} className="py-3 first:pt-0 last:pb-0 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-semibold br-text-primary">{d.title}</span>
-                          <StatusBadge label={DISPLAY_PRIORITY[d.priority] || 'Important'} />
+                          <div className="flex items-center gap-2 shrink-0">
+                            <StatusBadge label={DISPLAY_PRIORITY[d.priority] || 'Important'} />
+                            <select
+                              aria-label={`Status for ${d.title}`}
+                              value={d.status || 'pending'}
+                              onChange={(e) => handleUpdateDecisionStatus(d.id, e.target.value)}
+                              className="rounded border br-border bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium br-text-primary focus:border-[var(--brand-primary)] focus:outline-none"
+                            >
+                              <option value="pending">Pending</option>
+                              <option value="resolved">Resolved</option>
+                            </select>
+                          </div>
                         </div>
                         <p className="text-xs br-text-secondary">{d.description}</p>
                         <p className="text-[11px] br-text-muted">Why it matters: {d.reason}</p>

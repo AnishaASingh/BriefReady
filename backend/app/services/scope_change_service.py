@@ -679,7 +679,7 @@ def _create_updated_brief_version(
     approver_name: str,
 ) -> ProjectBrief | None:
     """
-    Integrates directly with Task 8's ProjectBrief versioning!
+    Integrates directly with ProjectBrief versioning.
     Preserves the original approved baseline untouched (marking it superseded)
     and creates a new approved version containing ONLY individually approved changes.
     """
@@ -821,7 +821,9 @@ def reject_public_scope_change(db: Session, raw_token: str, reason: str) -> Publ
     if change.status in {"approved", "partially_approved", "rejected"}:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This change request has already been decided.")
     for item in change.items:
-        item.client_item_decision = "rejected"
+        # Preserve items excluded internally by freelancer; only mark presented items rejected
+        if item.freelancer_decision not in {"rejected", "no_scope_impact"}:
+            item.client_item_decision = "rejected"
     change.status = "rejected"
     change.client_decision_note = reason.strip()
     change.decided_at = _utcnow()
@@ -837,10 +839,11 @@ def request_clarification_public_scope_change(
     if change.status in {"approved", "partially_approved", "rejected"}:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This change request has already been decided.")
     for item in change.items:
-        item.client_item_decision = "clarification_requested"
+        if item.freelancer_decision not in {"rejected", "no_scope_impact"}:
+            item.client_item_decision = "clarification_requested"
     change.status = "clarification_requested"
     change.client_decision_note = comment.strip()
-    change.decided_at = _utcnow()
+    # Do NOT set decided_at on clarification requests — the change is not finalized yet
     _record_audit(db, change.id, "clarification_requested", "client")
     db.commit()
     return _serialize_public_change(_load_change(db, change.id))

@@ -9,7 +9,9 @@ from app.schemas.requirement import (
     AmbiguityUpdate,
     AnalyzeRequest,
     ImportantDecisionOut,
+    ImportantDecisionUpdate,
     MissingInformationOut,
+    MissingInformationUpdate,
     RequirementAnalysisOut,
     RequirementAnalysisSummary,
     RequirementOut,
@@ -116,6 +118,20 @@ def get_missing_information(
     return [MissingInformationOut.model_validate(r) for r in rows]
 
 
+@router.patch("/missing-information/{item_id}", response_model=MissingInformationOut)
+def patch_missing_information(
+    project_id: int,
+    item_id: int,
+    payload: MissingInformationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    row = requirement_service.update_missing_information(
+        db, current_user.id, project_id, item_id, payload
+    )
+    return MissingInformationOut.model_validate(row)
+
+
 @router.get("/important-decisions", response_model=list[ImportantDecisionOut])
 def get_important_decisions(
     project_id: int,
@@ -127,3 +143,17 @@ def get_important_decisions(
         db, current_user.id, project_id, version=version
     )
     return [ImportantDecisionOut.model_validate(r) for r in rows]
+
+
+@router.patch("/important-decisions/{decision_id}", response_model=ImportantDecisionOut)
+def patch_important_decision(
+    project_id: int,
+    decision_id: int,
+    payload: ImportantDecisionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    row = requirement_service.update_important_decision(
+        db, current_user.id, project_id, decision_id, payload
+    )
+    return ImportantDecisionOut.model_validate(row)

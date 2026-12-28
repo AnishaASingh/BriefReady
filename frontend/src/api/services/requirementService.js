@@ -55,11 +55,27 @@ export const requirementService = {
     return res.data;
   },
 
+  async updateMissingInformation(projectId, itemId, payload) {
+    const res = await axiosClient.patch(
+      ENDPOINTS.REQUIREMENTS.UPDATE_MISSING_INFO(projectId, itemId),
+      payload
+    );
+    return res.data;
+  },
+
   async getImportantDecisions(projectId, version = null) {
     const params = version ? { version } : {};
     const res = await axiosClient.get(ENDPOINTS.REQUIREMENTS.IMPORTANT_DECISIONS(projectId), {
       params,
     });
+    return res.data;
+  },
+
+  async updateImportantDecision(projectId, decisionId, payload) {
+    const res = await axiosClient.patch(
+      ENDPOINTS.REQUIREMENTS.UPDATE_IMPORTANT_DECISION(projectId, decisionId),
+      payload
+    );
     return res.data;
   },
 };

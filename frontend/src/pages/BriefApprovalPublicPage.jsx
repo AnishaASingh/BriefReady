@@ -22,6 +22,7 @@ export default function BriefApprovalPublicPage() {
 
   const [changesOpen, setChangesOpen] = useState(false);
   const [comment, setComment] = useState('');
+  const [validationError, setValidationError] = useState('');
 
   const loadBrief = useCallback(async () => {
     setLoading(true);
@@ -40,7 +41,11 @@ export default function BriefApprovalPublicPage() {
   }, [loadBrief]);
 
   const handleApprove = async () => {
-    if (approverName.trim().length < 2) return;
+    if (approverName.trim().length < 2) {
+      setValidationError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+    setValidationError('');
     setSubmitting(true);
     try {
       const updated = await briefService.approvePublic(token, {
@@ -57,7 +62,11 @@ export default function BriefApprovalPublicPage() {
   };
 
   const handleRequestChanges = async () => {
-    if (comment.trim().length < 5) return;
+    if (comment.trim().length < 5) {
+      setValidationError('Please describe the requested changes (at least 5 characters).');
+      return;
+    }
+    setValidationError('');
     setSubmitting(true);
     try {
       const updated = await briefService.requestChangesPublic(token, comment.trim());
@@ -104,6 +113,23 @@ export default function BriefApprovalPublicPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div className="rounded-xl border br-border bg-[var(--bg-subtle)]/55 px-4 py-3 text-xs br-text-secondary flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="br-text-primary">How to review:</strong> Read sections A–K below. Click{' '}
+            <em>Approve</em> only when everything is accurate, or <em>Request changes</em> to leave feedback.
+          </span>
+          {brief.expires_at && (
+            <span className="text-[11px] br-text-muted shrink-0">
+              Link expires{' '}
+              {new Date(brief.expires_at).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+          )}
+        </div>
+
         {brief.status === 'approved' && (
           <div className="rounded-xl border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-xs text-[#067647] flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -133,11 +159,11 @@ export default function BriefApprovalPublicPage() {
               <Shield className="h-3.5 w-3.5 text-[var(--brand-primary)]" />
               Approval applies strictly to version v{brief.brief_version} (not a legal contract).
             </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" icon={MessageSquareWarning} onClick={() => setChangesOpen(true)}>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <Button className="w-full sm:w-auto" variant="secondary" icon={MessageSquareWarning} onClick={() => { setValidationError(''); setChangesOpen(true); }}>
                 Request changes
               </Button>
-              <Button variant="success" icon={CheckCircle2} onClick={() => setApproveOpen(true)}>
+              <Button className="w-full sm:w-auto" variant="success" icon={CheckCircle2} onClick={() => { setValidationError(''); setApproveOpen(true); }}>
                 Approve brief v{brief.brief_version}
               </Button>
             </div>
@@ -153,15 +179,15 @@ export default function BriefApprovalPublicPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setApproveOpen(false)}>Cancel</Button>
-            <Button variant="success" disabled={submitting || approverName.trim().length < 2} onClick={handleApprove}>
+            <Button variant="success" disabled={submitting} onClick={handleApprove}>
               {submitting ? 'Approving...' : 'Confirm approval'}
             </Button>
           </>
         }
       >
         <div className="space-y-3.5">
-          <FormField label="Your full name" required>
-            <Input value={approverName} onChange={(e) => setApproverName(e.target.value)} placeholder="e.g., Rohan Kapoor" />
+          <FormField label="Your full name" required error={validationError}>
+            <Input value={approverName} onChange={(e) => { setApproverName(e.target.value); setValidationError(''); }} placeholder="e.g., Rohan Kapoor" />
           </FormField>
           <FormField label="Optional note">
             <Textarea rows={2} value={approvalNote} onChange={(e) => setApprovalNote(e.target.value)} />
@@ -177,13 +203,15 @@ export default function BriefApprovalPublicPage() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setChangesOpen(false)}>Cancel</Button>
-            <Button disabled={submitting || comment.trim().length < 5} onClick={handleRequestChanges}>
+            <Button disabled={submitting} onClick={handleRequestChanges}>
               {submitting ? 'Sending...' : 'Submit request'}
             </Button>
           </>
         }
       >
-        <Textarea rows={4} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Describe requested edits..." />
+        <FormField label="Requested edits" required error={validationError}>
+          <Textarea rows={4} value={comment} onChange={(e) => { setComment(e.target.value); setValidationError(''); }} placeholder="Describe what should be updated..." />
+        </FormField>
       </Modal>
     </div>
   );

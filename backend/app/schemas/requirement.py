@@ -168,6 +168,14 @@ class MissingInformationOut(BaseModel):
     created_at: datetime
 
 
+class MissingInformationUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: MissingStatusType | None = None
+    priority: PriorityType | None = None
+    suggested_question: str | None = Field(default=None, min_length=2, max_length=1000)
+
+
 class ImportantDecisionOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -179,6 +187,14 @@ class ImportantDecisionOut(BaseModel):
     priority: PriorityType
     status: DecisionStatusType
     created_at: datetime
+
+
+class ImportantDecisionUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: DecisionStatusType | None = None
+    priority: PriorityType | None = None
+    reason: str | None = Field(default=None, min_length=2, max_length=2000)
 
 
 class ClassificationSummary(BaseModel):

@@ -3,6 +3,8 @@ Transparent, deterministic project estimation engine derived from real saved
 requirements and scope items. Never invents guaranteed prices or timelines;
 missing information is excluded from baseline hours and flagged explicitly.
 """
+import csv
+import io
 import math
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
@@ -25,22 +27,27 @@ from app.services.project_service import get_project_for_user
 
 ALLOWED_CURRENCIES = {"USD", "EUR", "GBP", "INR", "CAD", "AUD"}
 
-# Transparent keyword-based complexity rubric (hours = expected baseline dev effort)
+# Transparent keyword-based complexity rubric (EN + HI + MR; hours = expected baseline dev effort)
 _VERY_HIGH_KW = (
     "marketplace", "multi-vendor", "real-time", "realtime", "video", "streaming",
     "ai ", "machine learning", "ml ", "blockchain", "erp", "billing engine", "encryption",
     "multilingual", "multi-language", "recommendation", "websocket", "chat",
+    "मार्केटप्लेस", "रीयल-टाइम", "लाइव चैट", "मल्टी-लैंग्वेज", "बहुभाषिक", "वीडियो", "व्हिडिओ", "एआई",
 )
 _HIGH_KW = (
     "payment", "checkout", "gateway", "admin panel", "dashboard", "analytics",
     "integration", "api", "webhook", "notification", "whatsapp", "email", "otp",
     "inventory", "report", "export", "booking", "scheduling", "calendar", "oauth",
     "role", "permission", "workflow", "tracking", "subscription",
+    "पेमेंट", "भुगतान", "चेकआउट", "एडमिन", "अॅडमिन", "डॅशबोर्ड", "डैशबोर्ड", "बुकिंग", "अपॉइंटमेंट",
+    "व्हाट्सएप", "ईमेल", "ओटीपी", "नोटिफिकेशन", "रिपोर्ट", "ट्रैकिंग", "ट्रॅकिंग", "इन्वेंटरी", "सब्सक्रिप्शन",
 )
 _MEDIUM_KW = (
     "login", "auth", "register", "signup", "profile", "account", "search", "filter",
     "cart", "order", "review", "rating", "upload", "catalog", "product", "crud",
     "form", "settings", "cms", "blog", "email template",
+    "लॉगिन", "साइनअप", "खाता", "प्रोफाइल", "खोज", "शोध", "कार्ट", "ऑर्डर", "उत्पाद", "प्रोडक्ट",
+    "समीक्षा", "रेटिंग", "अपलोड", "फॉर्म", "सेटिंग",
 )
 
 
@@ -252,31 +259,42 @@ def generate_estimation(
             "No Requirement Intelligence analysis saved yet. Estimate includes project setup baseline only; run Requirement Analysis for accurate module estimates."
         )
 
-    # Also include explicitly confirmed scope items not tied to analysis requirements? Avoid double counting if analysis exists.
-    if not analysis and scope_items:
-        for s in scope_items:
-            if s.boundary == "explicitly_excluded":
-                continue
-            if s.boundary == "proposed_assumption":
+    # Include manually added valid ScopeItems (avoiding duplicates already linked to requirements)
+    included_req_ids = {r.id for r in analysis.requirements} if analysis else set()
+    included_titles = {
+        r.title.strip().lower() for r in analysis.requirements
+    } if analysis else set()
+    for s in scope_items:
+        if s.boundary == "explicitly_excluded":
+            continue
+        if s.boundary == "proposed_assumption":
+            if s.status != "rejected":
                 warnings.append(f"Proposed assumption \"{s.title}\" requires client confirmation before quoting.")
-                continue
-            complexity, base_h, basis = _classify_item(s.title, s.description, s.category)
-            lo_m, hi_m = _uncertainty_multipliers("confirmed" if s.boundary == "confirmed_scope" else "unclear")
-            item = {
-                "requirement_id": None,
-                "title": s.title,
-                "classification": "confirmed" if s.boundary == "confirmed_scope" else "unclear",
-                "complexity": complexity,
-                "base_hours": base_h,
-                "hours_low": round(base_h * lo_m, 1),
-                "hours_expected": round(base_h, 1),
-                "hours_high": round(base_h * hi_m, 1),
-                "is_high_effort": base_h >= 18.0,
-                "basis": basis,
-            }
-            grouped[s.category or "General"].append(item)
-            if item["is_high_effort"]:
-                high_effort.append(item)
+            continue
+        if s.status == "rejected":
+            continue
+        if s.requirement_id and s.requirement_id in included_req_ids:
+            continue
+        if s.title.strip().lower() in included_titles:
+            continue
+        included_titles.add(s.title.strip().lower())
+        complexity, base_h, basis = _classify_item(s.title, s.description, s.category)
+        lo_m, hi_m = _uncertainty_multipliers("confirmed" if s.boundary == "confirmed_scope" else "unclear")
+        item = {
+            "requirement_id": s.requirement_id,
+            "title": s.title,
+            "classification": "confirmed" if s.boundary == "confirmed_scope" else "unclear",
+            "complexity": complexity,
+            "base_hours": base_h,
+            "hours_low": round(base_h * lo_m, 1),
+            "hours_expected": round(base_h, 1),
+            "hours_high": round(base_h * hi_m, 1),
+            "is_high_effort": base_h >= 18.0 or complexity in {"High", "Very High"},
+            "basis": f"{basis} (From custom scope item.)",
+        }
+        grouped[s.category or "Custom Scope"].append(item)
+        if item["is_high_effort"]:
+            high_effort.append(item)
 
     # Add baseline Engineering Setup, QA & Deployment module
     grouped["Setup, QA & Deployment"] = [
@@ -497,6 +515,55 @@ def adjust_estimation(
     db.commit()
     db.refresh(row)
     return _serialize(row)
+
+
+def _csv_safe(val: object) -> str:
+    s = "" if val is None else str(val)
+    if s and s[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{s}"
+    return s
+
+
+def export_estimation_csv(
+    db: Session, user_id: int, project_id: int, estimation_id: int
+) -> tuple[str, str]:
+    project = get_project_for_user(db, user_id, project_id)
+    est = get_estimation(db, user_id, project_id, estimation_id)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "Module", "Requirement / Item", "Classification", "Complexity",
+        "Hours Low", "Hours Expected", "Hours High", "High Effort", "Basis",
+    ])
+    for m in est.modules:
+        for item in m.items:
+            writer.writerow([
+                _csv_safe(m.module_name),
+                _csv_safe(item.title),
+                _csv_safe(item.classification),
+                _csv_safe(item.complexity),
+                _csv_safe(item.hours_low),
+                _csv_safe(item.hours_expected),
+                _csv_safe(item.hours_high),
+                _csv_safe("Yes" if item.is_high_effort else "No"),
+                _csv_safe(item.basis),
+            ])
+    writer.writerow([])
+    writer.writerow(["Summary (Indicative — Not a Guaranteed Quote)"])
+    writer.writerow(["Total Hours Low", _csv_safe(est.total_hours_low)])
+    writer.writerow(["Total Hours Expected (with contingency)", _csv_safe(est.total_hours_expected)])
+    writer.writerow(["Total Hours High (with contingency)", _csv_safe(est.total_hours_high)])
+    writer.writerow(["Duration Days Expected", _csv_safe(est.duration_days_expected)])
+    writer.writerow(["Currency", _csv_safe(est.currency)])
+    writer.writerow(["Hourly Rate", _csv_safe(est.hourly_rate if est.hourly_rate is not None else "Not set")])
+    writer.writerow(["Approx. Cost Expected", _csv_safe(est.cost_expected if est.cost_expected is not None else "Not set")])
+    writer.writerow(["Contingency %", _csv_safe(est.contingency_percent)])
+    writer.writerow(["Overall Complexity", _csv_safe(est.overall_complexity)])
+    writer.writerow(["Uncertainty Level", _csv_safe(est.uncertainty_level)])
+    writer.writerow(["Manually Adjusted", _csv_safe("Yes" if est.is_manually_adjusted else "No")])
+
+    filename = f"briefready-{project.project_code.lower()}-estimate-v{est.estimation_version}.csv"
+    return filename, buf.getvalue()
 
 
 def delete_estimation(

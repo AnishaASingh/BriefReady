@@ -243,10 +243,14 @@ export function SendNotificationModal({
             />
           </FormField>
 
-          {actionUrl && (
+          {actionUrl ? (
             <div className="rounded-lg bg-[var(--bg-subtle)]/70 border br-border px-3 py-2 text-[11px]">
               <span className="br-text-muted block mb-0.5">Included secure link:</span>
               <span className="font-mono br-text-primary break-all">{actionUrl}</span>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-[#FEDF89] bg-[#FFFAEB]/60 px-3 py-2 text-[11px] text-[#93370D] leading-relaxed">
+              No active public link is currently in browser memory (raw tokens are never stored on the server). You can still send this update now, or close this dialog and click <strong>Regenerate link</strong> first to attach a fresh clickable URL.
             </div>
           )}
         </form>

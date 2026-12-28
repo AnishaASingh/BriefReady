@@ -78,6 +78,7 @@ export default function PublicScopeChangeReviewPage() {
   const [clarifyComment, setClarifyComment] = useState('');
 
   const [actionError, setActionError] = useState('');
+  const [validationError, setValidationError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -105,7 +106,15 @@ export default function PublicScopeChangeReviewPage() {
   };
 
   const handleApprove = async () => {
-    if (approverName.trim().length < 2 || selectedKeys.length === 0) return;
+    if (approverName.trim().length < 2) {
+      setValidationError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+    if (selectedKeys.length === 0) {
+      setValidationError('Select at least one change item to approve.');
+      return;
+    }
+    setValidationError('');
     setSubmitting(true);
     setActionError('');
     try {
@@ -124,7 +133,11 @@ export default function PublicScopeChangeReviewPage() {
   };
 
   const handleReject = async () => {
-    if (rejectReason.trim().length < 3) return;
+    if (rejectReason.trim().length < 3) {
+      setValidationError('Please enter a brief reason (at least 3 characters).');
+      return;
+    }
+    setValidationError('');
     setSubmitting(true);
     setActionError('');
     try {
@@ -139,7 +152,11 @@ export default function PublicScopeChangeReviewPage() {
   };
 
   const handleClarify = async () => {
-    if (clarifyComment.trim().length < 3) return;
+    if (clarifyComment.trim().length < 3) {
+      setValidationError('Please enter your question or comment (at least 3 characters).');
+      return;
+    }
+    setValidationError('');
     setSubmitting(true);
     setActionError('');
     try {
@@ -192,6 +209,24 @@ export default function PublicScopeChangeReviewPage() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <div className="rounded-xl border br-border bg-[var(--bg-subtle)]/55 px-4 py-3 text-xs br-text-secondary flex flex-wrap items-center justify-between gap-2">
+          <span>
+            <strong className="br-text-primary">How this works:</strong> Review each requested change below.
+            Uncheck items you want to defer, then approve selected items, request clarification, or reject.
+            Your original approved brief stays unchanged unless you approve.
+          </span>
+          {data.expires_at && (
+            <span className="text-[11px] br-text-muted shrink-0">
+              Link expires{' '}
+              {new Date(data.expires_at).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+          )}
+        </div>
+
         {/* Outcome banners */}
         {(data.status === 'approved' || data.status === 'partially_approved') && (
           <div className="rounded-xl border border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-xs text-[#067647] flex items-center gap-2">
@@ -369,18 +404,19 @@ export default function PublicScopeChangeReviewPage() {
               <Shield className="h-3.5 w-3.5 text-[var(--brand-primary)] shrink-0" />
               Approval applies strictly to the {selectedKeys.length} of {data.items.length} selected item{selectedKeys.length === 1 ? '' : 's'}.
             </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button variant="secondary" icon={MessageSquareWarning} onClick={() => setClarifyOpen(true)}>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+              <Button className="w-full sm:w-auto" variant="secondary" icon={MessageSquareWarning} onClick={() => { setValidationError(''); setClarifyOpen(true); }}>
                 Request clarification
               </Button>
-              <Button variant="danger" icon={XCircle} onClick={() => setRejectOpen(true)}>
+              <Button className="w-full sm:w-auto" variant="danger" icon={XCircle} onClick={() => { setValidationError(''); setRejectOpen(true); }}>
                 Reject
               </Button>
               <Button
+                className="w-full sm:w-auto"
                 variant="success"
                 icon={CheckCircle2}
                 disabled={selectedKeys.length === 0}
-                onClick={() => setApproveOpen(true)}
+                onClick={() => { setValidationError(''); setApproveOpen(true); }}
               >
                 {selectedKeys.length < data.items.length
                   ? `Approve ${selectedKeys.length} selected`
@@ -402,7 +438,7 @@ export default function PublicScopeChangeReviewPage() {
             <Button variant="secondary" onClick={() => setApproveOpen(false)}>Cancel</Button>
             <Button
               variant="success"
-              disabled={submitting || approverName.trim().length < 2}
+              disabled={submitting}
               onClick={handleApprove}
             >
               {submitting ? 'Approving...' : 'Confirm approval'}
@@ -411,10 +447,10 @@ export default function PublicScopeChangeReviewPage() {
         }
       >
         <div className="space-y-3.5">
-          <FormField label="Your full name" required>
+          <FormField label="Your full name" required error={validationError}>
             <Input
               value={approverName}
-              onChange={(e) => setApproverName(e.target.value)}
+              onChange={(e) => { setApproverName(e.target.value); setValidationError(''); }}
               placeholder="e.g., Priya Nair"
             />
           </FormField>
@@ -435,7 +471,7 @@ export default function PublicScopeChangeReviewPage() {
             <Button variant="secondary" onClick={() => setRejectOpen(false)}>Cancel</Button>
             <Button
               variant="danger"
-              disabled={submitting || rejectReason.trim().length < 3}
+              disabled={submitting}
               onClick={handleReject}
             >
               {submitting ? 'Submitting...' : 'Confirm rejection'}
@@ -443,8 +479,8 @@ export default function PublicScopeChangeReviewPage() {
           </>
         }
       >
-        <FormField label="Reason for rejection" required>
-          <Textarea rows={3} value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
+        <FormField label="Reason for rejection" required error={validationError}>
+          <Textarea rows={3} value={rejectReason} onChange={(e) => { setRejectReason(e.target.value); setValidationError(''); }} />
         </FormField>
       </Modal>
 
@@ -458,7 +494,7 @@ export default function PublicScopeChangeReviewPage() {
           <>
             <Button variant="secondary" onClick={() => setClarifyOpen(false)}>Cancel</Button>
             <Button
-              disabled={submitting || clarifyComment.trim().length < 3}
+              disabled={submitting}
               onClick={handleClarify}
             >
               {submitting ? 'Sending...' : 'Send request'}
@@ -466,8 +502,8 @@ export default function PublicScopeChangeReviewPage() {
           </>
         }
       >
-        <FormField label="Your question or comment" required>
-          <Textarea rows={3} value={clarifyComment} onChange={(e) => setClarifyComment(e.target.value)} />
+        <FormField label="Your question or comment" required error={validationError}>
+          <Textarea rows={3} value={clarifyComment} onChange={(e) => { setClarifyComment(e.target.value); setValidationError(''); }} />
         </FormField>
       </Modal>
     </div>

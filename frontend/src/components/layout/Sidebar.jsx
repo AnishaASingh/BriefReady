@@ -26,11 +26,21 @@ export const NAV_SECTIONS = [
     items: [
       { to: '/dashboard', label: 'Command Centre', icon: LayoutDashboard, status: 'live' },
       { to: '/projects', label: 'Projects', icon: FolderKanban, status: 'live', badgeKey: 'projects' },
+    ],
+  },
+  {
+    label: 'Clarity Pipeline',
+    items: [
       { to: '/requirements', label: 'Requirement Intelligence', icon: BrainCircuit, status: 'live' },
       { to: '/validation', label: 'Validation & Scope', icon: ShieldCheck, status: 'live' },
       { to: '/project-understanding', label: 'Project Understanding', icon: Compass, status: 'live' },
       { to: '/decision-inbox', label: 'Client Decision Inbox', icon: Inbox, status: 'live' },
       { to: '/brief-approval', label: 'Project Brief & Approval', icon: FileCheck2, status: 'live' },
+    ],
+  },
+  {
+    label: 'Delivery & Planning',
+    items: [
       { to: '/scope-changes', label: 'Scope Changes', icon: GitCompareArrows, status: 'live' },
       { to: '/estimation', label: 'Project Estimation', icon: Calculator, status: 'live' },
       { to: '/reports', label: 'Monitoring & Reports', icon: BarChart3, status: 'live' },
@@ -108,7 +118,6 @@ function SidebarContent({ collapsed, onNavigate, isMobile = false }) {
               {section.items.map((item) => {
                 const Icon = item.icon;
                 const badgeCount = item.badgeKey ? badges[item.badgeKey] : 0;
-                const isPlanned = item.status === 'planned';
                 return (
                   <li key={item.to}>
                     <NavLink
@@ -121,8 +130,6 @@ function SidebarContent({ collapsed, onNavigate, isMobile = false }) {
                         } ${
                           isActive
                             ? 'br-text-primary'
-                            : isPlanned
-                            ? 'br-text-muted hover:bg-[var(--bg-hover)] hover:text-[var(--text-secondary)]'
                             : 'br-text-secondary hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                         }`
                       }
@@ -142,8 +149,6 @@ function SidebarContent({ collapsed, onNavigate, isMobile = false }) {
                               className={`h-4 w-4 shrink-0 transition-colors ${
                                 isActive
                                   ? 'text-[var(--brand-primary)]'
-                                  : isPlanned
-                                  ? 'opacity-60 group-hover:opacity-90'
                                   : 'opacity-80 group-hover:opacity-100'
                               }`}
                               strokeWidth={isActive ? 2.1 : 1.75}
@@ -152,14 +157,10 @@ function SidebarContent({ collapsed, onNavigate, isMobile = false }) {
                               <span className="truncate">{item.label}</span>
                             )}
                           </span>
-                          {(!collapsed || isMobile) && (
-                            badgeCount > 0 ? (
-                              <span className="relative z-10 text-[11px] font-mono tabular-nums br-text-muted shrink-0">
-                                {badgeCount}
-                              </span>
-                            ) : isPlanned ? (
-                              <span className="relative z-10 h-1.5 w-1.5 rounded-full bg-[var(--border-strong)] shrink-0" title="Coming next" />
-                            ) : null
+                          {(!collapsed || isMobile) && badgeCount > 0 && (
+                            <span className="relative z-10 text-[11px] font-mono tabular-nums br-text-muted shrink-0">
+                              {badgeCount}
+                            </span>
                           )}
                         </>
                       )}

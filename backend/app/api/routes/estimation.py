@@ -74,6 +74,23 @@ def adjust_project_estimation(
     )
 
 
+@router.get("/{estimation_id}/export-csv")
+def export_project_estimation_csv(
+    project_id: int,
+    estimation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    filename, content = estimation_service.export_estimation_csv(
+        db, current_user.id, project_id, estimation_id
+    )
+    return Response(
+        content=content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.delete("/{estimation_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project_estimation(
     project_id: int,

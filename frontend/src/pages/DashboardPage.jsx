@@ -198,6 +198,39 @@ export default function DashboardPage() {
         </StaggerGroup>
       </section>
 
+      {/* Calm 5-step workflow guide for first-time freelancers and judges */}
+      <section aria-label="Clarity workflow" className="rounded-xl border br-border bg-[var(--bg-subtle)]/40 px-4 py-3.5 sm:px-5">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="br-label-eyebrow">How BriefReady works</span>
+          <span className="text-[11px] br-text-muted hidden sm:inline">From raw client request to approved brief</span>
+        </div>
+        <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
+          {[
+            { step: '1', label: 'Capture request', note: 'Paste verbatim message', route: '/projects/new' },
+            { step: '2', label: 'AI analysis', note: 'Extract EN / HI / MR', route: '/requirements' },
+            { step: '3', label: 'Review & scope', note: 'Verify evidence & risks', route: '/validation' },
+            { step: '4', label: 'Client sign-off', note: 'Share review & brief', route: '/brief-approval' },
+            { step: '5', label: 'Estimate & track', note: 'Effort, changes, reports', route: '/estimation' },
+          ].map((s) => (
+            <li key={s.step}>
+              <button
+                type="button"
+                onClick={() => navigate(s.route)}
+                className="w-full text-left rounded-lg border br-border bg-[var(--bg-surface)] px-3 py-2 hover:border-[var(--brand-primary)] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-1.5 font-semibold br-text-primary">
+                  <span className="text-[10px] font-mono text-[var(--brand-text)] bg-[var(--brand-soft)] px-1.5 py-0.5 rounded">
+                    {s.step}
+                  </span>
+                  <span className="truncate">{s.label}</span>
+                </div>
+                <div className="text-[11px] br-text-muted mt-0.5 truncate">{s.note}</div>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {/* Main asymmetric two-column command workspace */}
       {dashboardLoading && !dashboardSummary ? (
         <LoadingState label="Syncing projects from your workspace..." />

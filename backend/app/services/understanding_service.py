@@ -38,15 +38,15 @@ def _detect_project_type(project: Project, analysis: RequirementAnalysis | None)
     if analysis and analysis.project_type:
         return analysis.project_type
     blob = f"{project.category} {project.project_name} {project.original_request}".lower()
-    if any(k in blob for k in ("e-commerce", "ecommerce", "online store", "shop", "cart", "checkout")):
+    if any(k in blob for k in ("e-commerce", "ecommerce", "online store", "shop", "cart", "checkout", "ई-कॉमर्स", "ऑनलाइन स्टोर", "दुकान", "कार्ट")):
         return "E-commerce"
-    if any(k in blob for k in ("book", "appointment", "schedul", "clinic", "reservation")):
+    if any(k in blob for k in ("book", "appointment", "schedul", "clinic", "reservation", "बुकिंग", "अपॉइंटमेंट", "क्लिनिक", "आरक्षण")):
         return "Booking platform"
-    if any(k in blob for k in ("portfolio", "showcase")):
+    if any(k in blob for k in ("portfolio", "showcase", "पोर्टफोलियो")):
         return "Portfolio website"
-    if any(k in blob for k in ("course", "lms", "student", "education", "learning")):
+    if any(k in blob for k in ("course", "lms", "student", "education", "learning", "कोर्स", "शिक्षा", "छात्र", "शिक्षण")):
         return "Educational platform"
-    if any(k in blob for k in ("inventory", "erp", "crm", "management system", "portal")):
+    if any(k in blob for k in ("inventory", "erp", "crm", "management system", "portal", "इन्वेंटरी", "पोर्टल", "व्यवस्थापन")):
         return "Management system"
     if any(k in blob for k in ("company website", "business website", "agency website")):
         return "Business website"
@@ -94,10 +94,10 @@ def _build_screens(
     missing_titles = [m.title for m in missing_items[:4]]
 
     is_ecom = "commerce" in project_type.lower() or any(
-        k in blob for k in ("e-commerce", "ecommerce", "online store", "shop")
+        k in blob for k in ("e-commerce", "ecommerce", "online store", "shop", "ई-कॉमर्स", "ऑनलाइन स्टोर", "दुकान")
     )
     is_booking = "booking" in project_type.lower() or any(
-        k in blob for k in ("booking", "appointment", "time slot")
+        k in blob for k in ("booking", "appointment", "time slot", "बुकिंग", "अपॉइंटमेंट", "स्लॉट")
     )
 
     # Home / Entry screen (always proposed as entry point unless explicitly excluded)
@@ -188,8 +188,8 @@ def _build_screens(
             )
         )
 
-    auth_reqs = _match_reqs(requirements, ("login", "auth", "account", "sign in", "register"))
-    if auth_reqs or "login" in blob or "account" in blob:
+    auth_reqs = _match_reqs(requirements, ("login", "auth", "account", "sign in", "register", "लॉगिन", "खाता", "साइन इन"))
+    if auth_reqs or any(k in blob for k in ("login", "account", "लॉगिन", "खाता")):
         screens.append(
             BlueprintScreen(
                 id="scr-auth",
@@ -210,7 +210,7 @@ def _build_screens(
             )
         )
 
-    pay_reqs = _match_reqs(requirements, ("payment", "checkout", "pay", "invoice", "stripe", "razorpay"))
+    pay_reqs = _match_reqs(requirements, ("payment", "checkout", "pay", "invoice", "stripe", "razorpay", "पेमेंट", "भुगतान", "चेकआउट"))
     if (pay_reqs or is_ecom) and not _is_excluded(scope_items, ("online payment", "payment checkout", "payments")):
         screens.append(
             BlueprintScreen(
@@ -237,8 +237,8 @@ def _build_screens(
             )
         )
 
-    admin_reqs = _match_reqs(requirements, ("admin", "dashboard", "panel", "receptionist", "manage", "staff"))
-    if admin_reqs or "admin" in blob:
+    admin_reqs = _match_reqs(requirements, ("admin", "dashboard", "panel", "receptionist", "manage", "staff", "एडमिन", "अॅडमिन", "पॅनेल", "पैनल", "डैशबोर्ड"))
+    if admin_reqs or any(k in blob for k in ("admin", "एडमिन", "अॅडमिन")):
         screens.append(
             BlueprintScreen(
                 id="scr-admin",

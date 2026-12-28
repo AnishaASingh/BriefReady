@@ -79,7 +79,9 @@ class OpenAICompatibleProvider(BaseAIProvider):
         base_url: str,
         timeout_seconds: float,
         temperature: float,
+        provider_name: str = "openai",
     ):
+        self.provider_name = provider_name
         self._api_key = api_key
         self.model_name = model_name
         self._base_url = base_url.rstrip("/")
@@ -185,6 +187,7 @@ def get_ai_provider() -> BaseAIProvider:
             base_url=settings.ai_base_url or "https://api.groq.com/openai/v1",
             timeout_seconds=settings.ai_timeout_seconds,
             temperature=settings.ai_temperature,
+            provider_name="groq",
         )
 
     if provider_name == "openai":

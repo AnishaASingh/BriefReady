@@ -1,5 +1,6 @@
 from fastapi import HTTPException, status
 from sqlalchemy import desc, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.project import Project
@@ -13,6 +14,8 @@ from app.models.requirement import (
 from app.schemas.requirement import (
     AmbiguityUpdate,
     ClassificationSummary,
+    ImportantDecisionUpdate,
+    MissingInformationUpdate,
     RequirementAnalysisOut,
     RequirementAnalysisSummary,
     RequirementOut,
@@ -244,7 +247,14 @@ def run_project_analysis(
             )
         )
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another analysis is already being saved for this project. Please refresh or retry.",
+        ) from exc
     saved = _load_analysis_with_children(db, analysis.id)
     return _serialize_analysis(saved, project)
 
@@ -371,9 +381,67 @@ def list_missing_information(
     return analysis.missing_information if analysis else []
 
 
+def update_missing_information(
+    db: Session,
+    user_id: int,
+    project_id: int,
+    item_id: int,
+    payload: MissingInformationUpdate,
+) -> MissingInformation:
+    project = get_project_for_user(db, user_id, project_id)
+    row = db.scalar(
+        select(MissingInformation)
+        .join(RequirementAnalysis, MissingInformation.analysis_id == RequirementAnalysis.id)
+        .where(
+            MissingInformation.id == item_id,
+            RequirementAnalysis.project_id == project.id,
+        )
+    )
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Missing information item not found."
+        )
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if isinstance(value, str):
+            value = value.strip()
+        setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row
+
+
 def list_important_decisions(
     db: Session, user_id: int, project_id: int, version: int | None = None
 ) -> list[ImportantDecision]:
     project = get_project_for_user(db, user_id, project_id)
     analysis = _get_latest_analysis_entity(db, project.id, version=version)
     return analysis.important_decisions if analysis else []
+
+
+def update_important_decision(
+    db: Session,
+    user_id: int,
+    project_id: int,
+    decision_id: int,
+    payload: ImportantDecisionUpdate,
+) -> ImportantDecision:
+    project = get_project_for_user(db, user_id, project_id)
+    row = db.scalar(
+        select(ImportantDecision)
+        .join(RequirementAnalysis, ImportantDecision.analysis_id == RequirementAnalysis.id)
+        .where(
+            ImportantDecision.id == decision_id,
+            RequirementAnalysis.project_id == project.id,
+        )
+    )
+    if not row:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Important decision not found."
+        )
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        if isinstance(value, str):
+            value = value.strip()
+        setattr(row, field, value)
+    db.commit()
+    db.refresh(row)
+    return row

@@ -615,7 +615,7 @@ export default function ProjectMonitoringPage({ embeddedProjectId = null, embedd
                 </Card>
               </div>
 
-              {/* F. Risk Overview (Task 6 formula P = I × U × D) */}
+              {/* F. Risk Overview (P = I × U × D) */}
               <Card className="space-y-4">
                 <CardHeader
                   title="Risk overview"

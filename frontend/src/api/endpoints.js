@@ -37,7 +37,10 @@ export const ENDPOINTS = {
     AMBIGUITIES: (projectId) => `/projects/${projectId}/ambiguities`,
     UPDATE_AMBIGUITY: (projectId, ambiguityId) => `/projects/${projectId}/ambiguities/${ambiguityId}`,
     MISSING_INFO: (projectId) => `/projects/${projectId}/missing-information`,
+    UPDATE_MISSING_INFO: (projectId, itemId) => `/projects/${projectId}/missing-information/${itemId}`,
     IMPORTANT_DECISIONS: (projectId) => `/projects/${projectId}/important-decisions`,
+    UPDATE_IMPORTANT_DECISION: (projectId, decisionId) =>
+      `/projects/${projectId}/important-decisions/${decisionId}`,
   },
   VALIDATION: {
     OVERVIEW: (projectId) => `/projects/${projectId}/validation`,
@@ -115,6 +118,7 @@ export const ENDPOINTS = {
     LATEST: (projectId) => `/projects/${projectId}/estimations/latest`,
     DETAIL: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
     ADJUST: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
+    EXPORT_CSV: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}/export-csv`,
     DELETE: (projectId, estimationId) => `/projects/${projectId}/estimations/${estimationId}`,
   },
   NOTIFICATIONS: {

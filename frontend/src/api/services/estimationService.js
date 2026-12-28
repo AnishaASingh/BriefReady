@@ -30,6 +30,18 @@ export const estimationService = {
     return res.data;
   },
 
+  async exportCsv(projectId, estimationId) {
+    const res = await axiosClient.get(ENDPOINTS.ESTIMATIONS.EXPORT_CSV(projectId, estimationId), {
+      responseType: 'blob',
+    });
+    const disposition = res.headers?.['content-disposition'] || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    return {
+      blob: res.data,
+      filename: match ? match[1] : `briefready-estimate-${estimationId}.csv`,
+    };
+  },
+
   async remove(projectId, estimationId) {
     await axiosClient.delete(ENDPOINTS.ESTIMATIONS.DELETE(projectId, estimationId));
   },

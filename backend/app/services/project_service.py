@@ -27,6 +27,9 @@ def _get_or_create_client(
     client_name: str,
     client_email: str | None,
     client_phone: str | None = None,
+    *,
+    update_email: bool = False,
+    update_phone: bool = False,
 ) -> Client:
     existing = db.scalar(
         select(Client).where(
@@ -35,9 +38,13 @@ def _get_or_create_client(
         )
     )
     if existing:
-        if client_email:
+        if update_email:
+            existing.client_email = str(client_email).strip().lower() if client_email else None
+        elif client_email:
             existing.client_email = str(client_email).strip().lower()
-        if client_phone:
+        if update_phone:
+            existing.client_phone = client_phone.strip() if client_phone else None
+        elif client_phone:
             existing.client_phone = client_phone.strip()
         return existing
 
@@ -131,9 +138,12 @@ def update_project(
     # Explicitly enforce immutability of original_request on ordinary updates
     data.pop("original_request", None)
 
+    fields_set = payload.model_fields_set
     client_name = data.pop("client_name", None)
     client_email = data.pop("client_email", None)
     client_phone = data.pop("client_phone", None)
+    has_email = "client_email" in fields_set
+    has_phone = "client_phone" in fields_set
     if client_name is not None:
         client = _get_or_create_client(
             db,
@@ -141,12 +151,14 @@ def update_project(
             client_name=client_name,
             client_email=str(client_email) if client_email else None,
             client_phone=client_phone,
+            update_email=has_email,
+            update_phone=has_phone,
         )
         project.client_id = client.id
     elif project.client:
-        if client_email is not None:
+        if has_email:
             project.client.client_email = str(client_email).strip().lower() if client_email else None
-        if client_phone is not None:
+        if has_phone:
             project.client.client_phone = client_phone.strip() if client_phone else None
 
     for field, value in data.items():

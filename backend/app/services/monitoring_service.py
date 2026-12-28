@@ -12,6 +12,8 @@ from app.models.client_review import (
     ClientReviewResponse,
 )
 from app.models.project import Project
+from app.models.estimation import ProjectEstimation
+from app.models.notification import NotificationLog
 from app.models.requirement import RequirementAnalysis
 from app.models.scope_change import ScopeChangeAudit, ScopeChangeRequest
 from app.models.understanding import ProjectBlueprint, ProjectRisk
@@ -170,6 +172,23 @@ def _load_project_snapshot(db: Session, user_id: int, project_id: int) -> dict:
         ).unique().all()
     )
 
+    estimations = list(
+        db.scalars(
+            select(ProjectEstimation)
+            .where(ProjectEstimation.project_id == project.id)
+            .order_by(desc(ProjectEstimation.estimation_version))
+        ).all()
+    )
+
+    notifications = list(
+        db.scalars(
+            select(NotificationLog)
+            .where(NotificationLog.project_id == project.id)
+            .order_by(desc(NotificationLog.created_at), desc(NotificationLog.id))
+            .limit(100)
+        ).all()
+    )
+
     return {
         "project": project,
         "analysis": analysis,
@@ -182,6 +201,8 @@ def _load_project_snapshot(db: Session, user_id: int, project_id: int) -> dict:
         "reviews": reviews,
         "briefs": briefs,
         "scope_changes": scope_changes,
+        "estimations": estimations,
+        "notifications": notifications,
     }
 
 
@@ -226,8 +247,10 @@ def _build_decision_status(reviews: list[ClientReview]) -> DecisionStatusOut:
     published = 0
     submitted = 0
 
+    now = _utcnow()
     for rev in reviews:
-        if rev.status == "published" and not rev.is_revoked:
+        is_expired = rev.expires_at is not None and _as_utc(rev.expires_at) <= now
+        if rev.status == "published" and not rev.is_revoked and not is_expired:
             published += 1
         elif rev.status == "submitted":
             submitted += 1
@@ -259,8 +282,15 @@ def _build_decision_status(reviews: list[ClientReview]) -> DecisionStatusOut:
 
 
 def _build_brief_status(briefs: list[ProjectBrief]) -> BriefApprovalStatusOut:
+    now = _utcnow()
     draft = sum(1 for b in briefs if b.status == "draft")
-    published = sum(1 for b in briefs if b.status == "proposed" and not b.is_revoked)
+    published = sum(
+        1
+        for b in briefs
+        if b.status == "proposed"
+        and not b.is_revoked
+        and (b.expires_at is None or _as_utc(b.expires_at) > now)
+    )
     approved = sum(1 for b in briefs if b.status == "approved")
     superseded = sum(1 for b in briefs if b.status == "superseded")
     changes_req = sum(1 for b in briefs if b.status == "changes_requested")
@@ -753,11 +783,12 @@ def _build_activity_timeline(snap: dict) -> list[ActivityEventOut]:
     )
 
     for a in snap["all_analyses"]:
+        lang_tag = (a.analysis_language or "en").upper()
         add(
             f"analysis:created:{a.id}",
             "Requirement Intelligence",
             "requirements_analyzed",
-            f"Requirement analysis v{a.analysis_version} saved ({a.ai_provider or 'provider'}).",
+            f"Requirement analysis v{a.analysis_version} saved ({a.ai_provider or 'provider'}, {lang_tag}).",
             "system",
             a.created_at,
         )
@@ -834,6 +865,27 @@ def _build_activity_timeline(snap: dict) -> list[ActivityEventOut]:
                 ev.actor_type,
                 ev.created_at,
             )
+
+    for est in snap.get("estimations", []):
+        adj_note = " (manually adjusted)" if est.is_manually_adjusted else ""
+        add(
+            f"estimation:{est.id}",
+            "Project Estimation",
+            "estimation_generated",
+            f"Indicative estimate v{est.estimation_version} saved ({est.total_hours_expected}h, {est.duration_days_expected} days){adj_note}.",
+            "freelancer",
+            est.created_at,
+        )
+
+    for nl in snap.get("notifications", []):
+        add(
+            f"notification:{nl.id}",
+            "Notifications",
+            f"notification_{nl.status}",
+            f"{nl.channel.capitalize()} ({nl.event_type.replace('_', ' ')}) to {nl.recipient}: {nl.status.replace('_', ' ')}.",
+            "freelancer",
+            nl.created_at,
+        )
 
     events.sort(key=lambda e: _as_utc(e.timestamp), reverse=True)
     return events

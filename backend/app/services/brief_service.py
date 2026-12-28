@@ -112,7 +112,10 @@ def list_reconciliation_items(
             select(ClientReviewResponse, ClientReviewDecision, ClientReview)
             .join(ClientReviewDecision, ClientReviewResponse.decision_id == ClientReviewDecision.id)
             .join(ClientReview, ClientReviewDecision.review_id == ClientReview.id)
-            .where(ClientReview.project_id == project_id)
+            .where(
+                ClientReview.project_id == project_id,
+                ClientReview.status == "submitted",
+            )
             .order_by(desc(ClientReview.review_version), ClientReviewDecision.display_order)
         ).all()
     )
@@ -235,12 +238,12 @@ def _assemble_sections(
     confirmed_reqs = [
         {"title": r.title, "description": r.description, "source_phrase": r.source_phrase}
         for r in reqs
-        if r.classification == "confirmed"
+        if r.classification == "confirmed" and r.review_status != "rejected"
     ]
     unclear_or_missing_reqs = [
         {"title": r.title, "classification": r.classification, "reason": r.reason}
         for r in reqs
-        if r.classification in {"unclear", "missing", "review"}
+        if r.classification in {"unclear", "missing", "review"} and r.review_status != "rejected"
     ]
 
     included_reconciled = [
@@ -565,6 +568,11 @@ def approve_public_brief(
     brief = _resolve_public_brief(db, raw_token)
     if brief.status == "approved":
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This brief version is already approved.")
+    if brief.status == "superseded":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This brief version has been superseded by a newer approved version and cannot be approved.",
+        )
 
     # Mark any previously approved brief versions on this project as superseded
     prior_approved = list(
@@ -592,8 +600,11 @@ def approve_public_brief(
 
 def request_changes_public_brief(db: Session, raw_token: str, comment: str) -> PublicBriefOut:
     brief = _resolve_public_brief(db, raw_token)
-    if brief.status == "approved":
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Approved brief versions cannot be modified.")
+    if brief.status in {"approved", "superseded"}:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Approved or superseded brief versions cannot be modified.",
+        )
     brief.status = "changes_requested"
     brief.change_request_comment = comment.strip()
     brief.project.status = "Changes Requested"
@@ -602,47 +613,151 @@ def request_changes_public_brief(db: Session, raw_token: str, comment: str) -> P
     return _serialize_public_brief(_load_brief(db, brief.id))
 
 
+def _render_html_list(items: list, empty_text: str = "Not specified yet.") -> str:
+    if not items:
+        return f"<li><em>{html.escape(empty_text)}</em></li>"
+    out = []
+    for item in items:
+        if isinstance(item, str):
+            out.append(f"<li>{html.escape(item)}</li>")
+        elif isinstance(item, dict):
+            head = item.get("title") or item.get("name") or item.get("question") or ""
+            tail = (
+                item.get("description")
+                or item.get("purpose")
+                or item.get("answer")
+                or item.get("reason")
+                or item.get("suggested_question")
+                or ""
+            )
+            if head and tail:
+                out.append(f"<li><strong>{html.escape(str(head))}</strong>: {html.escape(str(tail))}</li>")
+            else:
+                out.append(f"<li>{html.escape(str(head or tail))}</li>")
+        else:
+            out.append(f"<li>{html.escape(str(item))}</li>")
+    return "".join(out)
+
+
 def render_brief_export_html(db: Session, user_id: int, project_id: int, brief_id: int) -> str:
     brief = _get_brief_for_user(db, user_id, project_id, brief_id)
     s = brief.sections_json or {}
     ov = s.get("overview", {})
     sc = s.get("scope", {})
-    confirmed_li = "".join(
-        f"<li><strong>{html.escape(r.get('title',''))}</strong>: {html.escape(r.get('description',''))}</li>"
-        for r in sc.get("confirmed_requirements", [])
-    ) or "<li>None confirmed yet.</li>"
-    excluded_li = "".join(
-        f"<li><strong>{html.escape(r.get('title',''))}</strong>: {html.escape(r.get('description',''))}</li>"
-        for r in sc.get("explicitly_excluded", [])
-    ) or "<li>None explicitly excluded.</li>"
+    resp = s.get("responsibilities", {})
+    tl = s.get("timeline", {})
+    bg = s.get("budget", {})
+    open_sec = s.get("open_decisions_and_assumptions", {})
+
+    confirmed_li = _render_html_list(sc.get("confirmed_requirements", []), "None confirmed yet.")
+    reconciled_li = _render_html_list(sc.get("reconciled_decisions", []), "None reconciled yet.")
+    excluded_li = _render_html_list(sc.get("explicitly_excluded", []), "None explicitly excluded.")
+    roles_li = _render_html_list(s.get("users_and_roles", []))
+    pages_li = _render_html_list(s.get("pages_and_areas", []))
+    journeys_li = _render_html_list(s.get("user_journeys", []))
+    deliv_li = _render_html_list(s.get("deliverables", []))
+    fl_resp_li = _render_html_list(resp.get("freelancer", []))
+    cl_resp_li = _render_html_list(resp.get("client", []))
+    ac_li = _render_html_list(s.get("acceptance_criteria", []), "Not defined yet.")
+    assumptions_li = _render_html_list(open_sec.get("assumptions", []), "None recorded.")
+    unresolved_combined = list(open_sec.get("unresolved_decisions", [])) + list(
+        open_sec.get("missing_information", [])
+    )
+    unresolved_li = _render_html_list(unresolved_combined, "All items resolved.")
+    deps = ", ".join(str(d) for d in tl.get("pending_dependencies", [])) or "None"
+    pay_ms = ", ".join(str(p) for p in bg.get("payment_milestones", [])) or "Not specified"
+    summary_text = html.escape(str(ov.get("project_summary") or ""))
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8" />
 <title>{html.escape(brief.title)}</title>
 <style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #141418; max-width: 820px; margin: 40px auto; padding: 0 24px; line-height: 1.6; }}
+  body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #141418; max-width: 860px; margin: 40px auto; padding: 0 24px; line-height: 1.6; font-size: 14px; }}
   .badge {{ display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #EEF0FB; color: #312E81; }}
   h1 {{ margin: 8px 0 4px; font-size: 28px; }}
-  h2 {{ margin-top: 28px; border-bottom: 1px solid #E5E2DB; padding-bottom: 6px; font-size: 16px; }}
+  h2 {{ margin-top: 26px; border-bottom: 1px solid #E5E2DB; padding-bottom: 5px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: #3730A3; }}
+  h3 {{ margin: 14px 0 4px; font-size: 13px; }}
   .meta {{ color: #667085; font-size: 13px; }}
+  .quote {{ background: #FAF9F6; border-left: 3px solid #3730A3; padding: 10px 14px; white-space: pre-wrap; margin: 8px 0; }}
+  .grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }}
   .note {{ margin-top: 28px; padding: 12px 16px; background: #F4F2EE; border-radius: 8px; font-size: 12px; color: #3D4450; }}
+  .open {{ border: 1px dashed #8B5CF6; background: #F5F3FF; padding: 12px 16px; border-radius: 8px; margin-top: 16px; }}
+  @media print {{ body {{ margin: 0; padding: 16px; }} }}
 </style>
 </head>
 <body>
   <span class="badge">BriefReady · Version v{brief.brief_version} · {html.escape(brief.status.upper())}</span>
   <h1>{html.escape(brief.title)}</h1>
   <p class="meta">Project: {html.escape(brief.project.project_name)} · Not automatically a legal contract</p>
-  <h2>Overview</h2>
+
+  <h2>A. Project Overview</h2>
   <p><strong>Objective:</strong> {html.escape(str(ov.get('project_objective', 'Not specified yet')))}</p>
-  <p><strong>Type:</strong> {html.escape(str(ov.get('project_type', 'Not specified yet')))}</p>
-  <h2>Confirmed Scope</h2>
+  <p><strong>Project Type:</strong> {html.escape(str(ov.get('project_type', 'Not specified yet')))} · <strong>Target Audience:</strong> {html.escape(str(ov.get('target_audience', 'Not specified yet')))}</p>
+  <div class="quote">{summary_text}</div>
+
+  <h2>B. Project Scope</h2>
+  <h3>Confirmed Requirements</h3>
   <ul>{confirmed_li}</ul>
-  <h2>Explicitly Excluded Scope</h2>
+  <h3>Reconciled Client Decisions</h3>
+  <ul>{reconciled_li}</ul>
+  <h3>Explicitly Excluded Scope</h3>
   <ul>{excluded_li}</ul>
-  <h2>Timeline &amp; Budget</h2>
-  <p><strong>Target date:</strong> {html.escape(str(s.get('timeline', {}).get('target_completion_date') or 'Not specified'))}</p>
-  <p><strong>Agreed budget:</strong> {html.escape(str(s.get('budget', {}).get('agreed_budget') or 'Not specified'))}</p>
+
+  <div class="grid">
+    <div>
+      <h2>C. Users &amp; Roles</h2>
+      <ul>{roles_li}</ul>
+    </div>
+    <div>
+      <h2>D. Pages &amp; Functional Areas (Proposed)</h2>
+      <ul>{pages_li}</ul>
+    </div>
+  </div>
+
+  <h2>E. User Journeys (Proposed)</h2>
+  <ul>{journeys_li}</ul>
+
+  <h2>F. Deliverables</h2>
+  <ul>{deliv_li}</ul>
+
+  <div class="grid">
+    <div>
+      <h2>G. Freelancer Responsibilities</h2>
+      <ul>{fl_resp_li}</ul>
+    </div>
+    <div>
+      <h2>G. Client Responsibilities</h2>
+      <ul>{cl_resp_li}</ul>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <h2>H. Timeline &amp; Milestones</h2>
+      <p><strong>Target date:</strong> {html.escape(str(tl.get('target_completion_date') or 'Not specified'))}</p>
+      <p><strong>Start date:</strong> {html.escape(str(tl.get('start_date') or 'Not specified'))}</p>
+      <p><strong>Pending dependencies:</strong> {html.escape(deps)}</p>
+    </div>
+    <div>
+      <h2>I. Budget &amp; Commercial Info</h2>
+      <p><strong>Agreed budget:</strong> {html.escape(str(bg.get('agreed_budget') or 'Not specified'))}</p>
+      <p><strong>Payment milestones:</strong> {html.escape(pay_ms)}</p>
+    </div>
+  </div>
+
+  <h2>J. Acceptance Criteria</h2>
+  <ul>{ac_li}</ul>
+
+  <div class="open">
+    <h2>K. Open Decisions &amp; Working Assumptions</h2>
+    <h3>Working Assumptions</h3>
+    <ul>{assumptions_li}</ul>
+    <h3>Unresolved Decisions &amp; Missing Information</h3>
+    <ul>{unresolved_li}</ul>
+  </div>
+
   <div class="note">Generated by BriefReady. Print this page to Save as PDF.{' Approved by ' + html.escape(brief.approver_name) + '.' if brief.approver_name else ''}</div>
 </body>
 </html>"""

@@ -12,18 +12,19 @@ import CreateProjectPage from '../pages/CreateProjectPage';
 import ProjectDetailPage from '../pages/ProjectDetailPage';
 import NotFoundPage from '../pages/NotFoundPage';
 
-// Code-split heavier modules and public portals for faster initial load
-const RequirementsPage = lazy(() => import('../pages/RequirementsPage'));
-const ValidationScopePage = lazy(() => import('../pages/ValidationScopePage'));
-const ProjectUnderstandingPage = lazy(() => import('../pages/ProjectUnderstandingPage'));
-const ClientDecisionInboxPage = lazy(() => import('../pages/ClientDecisionInboxPage'));
+import RequirementsPage from '../pages/RequirementsPage';
+import ValidationScopePage from '../pages/ValidationScopePage';
+import ProjectUnderstandingPage from '../pages/ProjectUnderstandingPage';
+import ClientDecisionInboxPage from '../pages/ClientDecisionInboxPage';
+import BriefApprovalPage from '../pages/BriefApprovalPage';
+import ScopeChangePage from '../pages/ScopeChangePage';
+import EstimationPage from '../pages/EstimationPage';
+import ProjectMonitoringPage from '../pages/ProjectMonitoringPage';
+
+// Code-split standalone public portals and account settings
 const ClientReviewPublicPage = lazy(() => import('../pages/ClientReviewPublicPage'));
-const BriefApprovalPage = lazy(() => import('../pages/BriefApprovalPage'));
 const BriefApprovalPublicPage = lazy(() => import('../pages/BriefApprovalPublicPage'));
-const ScopeChangePage = lazy(() => import('../pages/ScopeChangePage'));
 const PublicScopeChangeReviewPage = lazy(() => import('../pages/PublicScopeChangeReviewPage'));
-const EstimationPage = lazy(() => import('../pages/EstimationPage'));
-const ProjectMonitoringPage = lazy(() => import('../pages/ProjectMonitoringPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 
 function RouteLoader() {

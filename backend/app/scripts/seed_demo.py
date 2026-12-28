@@ -6,9 +6,12 @@ Never touches admin accounts or other users' private projects.
 """
 from datetime import date, timedelta
 from decimal import Decimal
+import logging
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+logger = logging.getLogger("briefready.seed")
 
 from app.core.config import get_settings
 from app.core.security import hash_password
@@ -337,8 +340,8 @@ def ensure_demo_sample_project(db: Session, demo_user: User) -> Project | None:
     # Generate blueprint & risks deterministically using existing service
     try:
         understanding_service.generate_understanding_blueprint(db, demo_user.id, project.id)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Demo blueprint seeding failed for project %s: %s", project.id, exc)
 
     # Add a clear sample estimation if none exists
     if not db.scalar(select(ProjectEstimation.id).where(ProjectEstimation.project_id == project.id)):
@@ -352,8 +355,8 @@ def ensure_demo_sample_project(db: Session, demo_user: User) -> Project | None:
                 hours_per_day=Decimal("6.00"),
                 contingency_percent=Decimal("20.00"),
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Demo estimation seeding failed for project %s: %s", project.id, exc)
 
     return project
 
