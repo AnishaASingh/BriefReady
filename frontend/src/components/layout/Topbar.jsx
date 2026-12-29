@@ -7,24 +7,25 @@ import { Button } from '../ui/Button';
 import { Breadcrumbs } from '../ui/PageHeader';
 
 const ROUTE_META = [
-  { match: /^\/dashboard$/, title: 'Command Centre', crumbs: [{ label: 'Workspace' }, { label: 'Command Centre' }] },
-  { match: /^\/projects\/new$/, title: 'New Project', crumbs: [{ label: 'Projects', to: '/projects' }, { label: 'New Project' }] },
-  { match: /^\/projects\/[^/]+$/, title: 'Project Workspace', crumbs: [{ label: 'Projects', to: '/projects' }, { label: 'Workspace' }] },
-  { match: /^\/projects$/, title: 'Projects', crumbs: [{ label: 'Workspace' }, { label: 'Projects' }] },
-  { match: /^\/requirements$/, title: 'Requirement Intelligence', crumbs: [{ label: 'Workspace' }, { label: 'Requirement Intelligence' }] },
-  { match: /^\/validation$/, title: 'Validation & Scope', crumbs: [{ label: 'Workspace' }, { label: 'Validation & Scope' }] },
-  { match: /^\/project-understanding$/, title: 'Project Understanding', crumbs: [{ label: 'Workspace' }, { label: 'Project Understanding' }] },
-  { match: /^\/decision-inbox$/, title: 'Client Decision Inbox', crumbs: [{ label: 'Workspace' }, { label: 'Decision Inbox' }] },
-  { match: /^\/brief-approval$/, title: 'Project Brief & Approval', crumbs: [{ label: 'Workspace' }, { label: 'Brief & Approval' }] },
-  { match: /^\/scope-changes$/, title: 'Scope Changes', crumbs: [{ label: 'Workspace' }, { label: 'Scope Changes' }] },
-  { match: /^\/reports$/, title: 'Monitoring & Reports', crumbs: [{ label: 'Workspace' }, { label: 'Monitoring & Reports' }] },
+  { match: /^\/dashboard$/, title: 'Dashboard', crumbs: [{ label: 'Workspace' }, { label: 'Dashboard' }] },
+  { match: /^\/projects\/new$/, title: 'New Project', crumbs: [{ label: 'My Projects', to: '/projects' }, { label: 'New Project' }] },
+  { match: /^\/projects\/[^/]+$/, title: 'Project Workspace', crumbs: [{ label: 'My Projects', to: '/projects' }, { label: 'Workspace' }] },
+  { match: /^\/projects$/, title: 'My Projects', crumbs: [{ label: 'Workspace' }, { label: 'My Projects' }] },
+  { match: /^\/requirements$/, title: 'Requirement Intelligence', crumbs: [{ label: 'Clarity Pipeline' }, { label: 'Requirement Intelligence' }] },
+  { match: /^\/validation$/, title: 'Validation & Scope', crumbs: [{ label: 'Clarity Pipeline' }, { label: 'Validation & Scope' }] },
+  { match: /^\/project-understanding$/, title: 'Project Understanding', crumbs: [{ label: 'Clarity Pipeline' }, { label: 'Project Understanding' }] },
+  { match: /^\/decision-inbox$/, title: 'Client Review', crumbs: [{ label: 'Clarity Pipeline' }, { label: 'Client Review' }] },
+  { match: /^\/brief-approval$/, title: 'Project Brief', crumbs: [{ label: 'Delivery & Planning' }, { label: 'Project Brief' }] },
+  { match: /^\/scope-changes$/, title: 'Scope Changes', crumbs: [{ label: 'Delivery & Planning' }, { label: 'Scope Changes' }] },
+  { match: /^\/estimation$/, title: 'Estimation', crumbs: [{ label: 'Delivery & Planning' }, { label: 'Estimation' }] },
+  { match: /^\/reports$/, title: 'Monitoring & Reports', crumbs: [{ label: 'Delivery & Planning' }, { label: 'Monitoring & Reports' }] },
   { match: /^\/settings$/, title: 'Settings', crumbs: [{ label: 'Account' }, { label: 'Settings' }] },
 ];
 
 export function Topbar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { theme, toggleTheme, setMobileMenuOpen, globalSearch, setGlobalSearch } = useApp();
+  const { authUser, theme, toggleTheme, setMobileMenuOpen, globalSearch, setGlobalSearch } = useApp();
 
   const meta = useMemo(
     () => ROUTE_META.find((r) => r.match.test(location.pathname)) || { title: 'BriefReady', crumbs: [{ label: 'Workspace' }] },
@@ -59,6 +60,16 @@ export function Topbar() {
       </div>
 
       <div className="flex items-center gap-2 shrink-0">
+        {authUser?.is_demo && (
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brand-soft-border)] bg-[var(--brand-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-text)] whitespace-nowrap"
+            title="You are exploring the isolated BriefReady Demo Workspace"
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]" />
+            <span className="hidden sm:inline">Demo Workspace</span>
+            <span className="sm:hidden">Demo</span>
+          </span>
+        )}
         <div className="hidden md:block w-56 lg:w-64" onKeyDown={handleSearchKey}>
           <SearchBar
             value={globalSearch}

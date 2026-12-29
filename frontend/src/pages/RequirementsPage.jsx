@@ -10,9 +10,12 @@ import {
   Info,
   FolderKanban,
   Quote,
+  ArrowRight,
+  ShieldCheck,
+  Compass,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { requirementService } from '../api/services';
+import { requirementService, understandingService, validationService } from '../api/services';
 import { Card, CardHeader } from '../components/ui/Card';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { Button } from '../components/ui/Button';
@@ -124,6 +127,8 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [confirmAnalyzeOpen, setConfirmAnalyzeOpen] = useState(false);
   const [freshlyRanVersion, setFreshlyRanVersion] = useState(null);
+  const [validationOverview, setValidationOverview] = useState(null);
+  const [understandingOverview, setUnderstandingOverview] = useState(null);
 
   const [editingReq, setEditingReq] = useState(null);
   const [reqForm, setReqForm] = useState({});
@@ -150,6 +155,15 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
       setAnalysis(latestData);
       setHistory(historyData || []);
       setSelectedVersion(latestData?.analysis_version ?? null);
+      // Read-only cross-module enrichment (non-fatal if unavailable)
+      validationService
+        .getOverview(projectId, latestData?.analysis_version ?? null)
+        .then(setValidationOverview)
+        .catch(() => setValidationOverview(null));
+      understandingService
+        .getOverview(projectId)
+        .then(setUnderstandingOverview)
+        .catch(() => setUnderstandingOverview(null));
     } catch (err) {
       setError(err.message || 'Unable to load saved requirement analysis.');
     } finally {
@@ -554,6 +568,16 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                     {analysis.original_request || selectedProject.original_request}
                   </p>
                 </div>
+                <div className="px-4 py-2.5 border-t br-border bg-[var(--bg-subtle)]/35 flex items-center justify-between gap-2 text-[10.5px] br-text-muted">
+                  <span>Locked verbatim for evidence integrity.</span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/projects/new')}
+                    className="font-medium text-[var(--brand-primary)] hover:underline shrink-0 cursor-pointer"
+                  >
+                    New request
+                  </button>
+                </div>
                 <div className="px-4 py-3 border-t br-border grid grid-cols-2 gap-3 text-[11px]">
                   <div>
                     <div className="br-text-muted">Timeline</div>
@@ -807,6 +831,102 @@ export default function RequirementsPage({ embeddedProjectId = null, embeddedPro
                   <ScopeContextItem title="Constraints" items={analysis.constraints} />
                 </div>
               </Card>
+
+              {/* Connected Scope Boundaries & Evidence Map Summary */}
+              {validationOverview && (
+                <Card className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardHeader
+                      title="Scope boundaries & evidence map"
+                      subtitle={`Live from Validation & Scope (${validationOverview.evidence_map?.length || 0} mapped items)`}
+                      className="mb-0"
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={ShieldCheck}
+                      iconRight={ArrowRight}
+                      onClick={() => navigate(`/projects/${resolvedProjectId}?tab=validation`)}
+                    >
+                      Open module
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center text-xs">
+                    {[
+                      { label: 'Confirmed scope', value: validationOverview.summary?.confirmed_scope ?? 0 },
+                      { label: 'Unclear scope', value: validationOverview.summary?.unclear_scope ?? 0 },
+                      { label: 'Assumptions', value: validationOverview.summary?.proposed_assumptions ?? 0 },
+                      { label: 'Excluded', value: validationOverview.summary?.explicitly_excluded ?? 0 },
+                    ].map((s) => (
+                      <div key={s.label} className="rounded-lg border br-border bg-[var(--bg-subtle)]/45 p-2.5">
+                        <div className="text-lg font-bold br-text-primary tabular-nums">{s.value}</div>
+                        <div className="text-[11px] br-text-muted">{s.label}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {validationOverview.evidence_map?.length > 0 && (
+                    <div className="divide-y br-border rounded-lg border br-border overflow-hidden text-xs">
+                      {validationOverview.evidence_map.slice(0, 5).map((ev) => (
+                        <div key={ev.requirement_id} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 bg-[var(--bg-surface)]">
+                          <div className="min-w-0 flex-1">
+                            <span className="font-medium br-text-primary">{ev.title}</span>
+                            {ev.source_phrase && (
+                              <span className="block text-[11px] br-text-muted italic truncate">
+                                &ldquo;{ev.source_phrase}&rdquo;
+                              </span>
+                            )}
+                          </div>
+                          <StatusBadge
+                            label={ev.evidence_status === 'verified' ? 'Evidence verified' : 'Evidence unavailable'}
+                            dot
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )}
+
+              {/* Connected Project Risks Summary */}
+              {understandingOverview && (
+                <Card className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <CardHeader
+                      title={`Project risks (${understandingOverview.risks?.length || 0})`}
+                      subtitle="Prioritised from saved Project Understanding data"
+                      className="mb-0"
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      icon={Compass}
+                      iconRight={ArrowRight}
+                      onClick={() => navigate(`/projects/${resolvedProjectId}?tab=understanding`)}
+                    >
+                      Open module
+                    </Button>
+                  </div>
+                  {!understandingOverview.risks?.length ? (
+                    <p className="text-xs br-text-muted">
+                      No risks generated yet. Open Project Understanding to generate a blueprint and risk register.
+                    </p>
+                  ) : (
+                    <div className="divide-y br-border text-xs">
+                      {understandingOverview.risks.slice(0, 5).map((risk) => (
+                        <div key={risk.id} className="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 flex-1">
+                            <div className="font-semibold br-text-primary">{risk.title}</div>
+                            <div className="text-[11px] br-text-muted mt-0.5">{risk.category} · Priority score {risk.priority_score}</div>
+                          </div>
+                          <StatusBadge
+                            label={risk.severity ? risk.severity.charAt(0).toUpperCase() + risk.severity.slice(1) : 'Medium'}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+              )}
             </div>
           </div>
         </AnimatedPanel>

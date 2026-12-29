@@ -22,6 +22,8 @@ class DashboardSummary(BaseModel):
     active_projects: int
     completed_projects: int
     awaiting_client_review: int
+    projects_requiring_clarification: int = 0
+    approved_briefs: int = 0
     projects_with_pending_decisions: int | None = None
     pending_scope_changes: int | None = None
     decisions_module_connected: bool = False

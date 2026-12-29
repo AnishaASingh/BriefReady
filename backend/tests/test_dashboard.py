@@ -18,6 +18,8 @@ def test_dashboard_summary_counts_real_user_projects_only(client):
     assert empty.json()["scope_changes_module_connected"] is True
     assert empty.json()["projects_with_pending_decisions"] == 0
     assert empty.json()["pending_scope_changes"] == 0
+    assert empty.json()["projects_requiring_clarification"] == 0
+    assert empty.json()["approved_briefs"] == 0
 
     # Add 2 projects for Freelancer One, 1 for Freelancer Two
     p1 = client.post(

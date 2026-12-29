@@ -3,6 +3,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
+from app.models.brief import ProjectBrief
 from app.models.client import Client
 from app.models.client_review import ClientReview
 from app.models.project import Project
@@ -212,12 +213,24 @@ def build_dashboard_summary(db: Session, user_id: int) -> DashboardSummary:
     project_ids = [p.id for p in projects]
     pending_decisions_projects = 0
     pending_scope_changes_count = 0
+    approved_briefs_count = 0
+    clarification_project_ids: set[int] = {
+        p.id for p in projects if p.status in {"Awaiting Client Review", "Changes Requested"}
+    }
     if project_ids:
-        pending_decisions_projects = (
+        pending_review_pids = db.scalars(
+            select(func.distinct(ClientReview.project_id)).where(
+                ClientReview.project_id.in_(project_ids),
+                ClientReview.status.in_(["draft", "published"]),
+            )
+        ).all()
+        pending_decisions_projects = len(pending_review_pids)
+        clarification_project_ids.update(pending_review_pids)
+        approved_briefs_count = (
             db.scalar(
-                select(func.count(func.distinct(ClientReview.project_id))).where(
-                    ClientReview.project_id.in_(project_ids),
-                    ClientReview.status.in_(["draft", "published"]),
+                select(func.count(ProjectBrief.id)).where(
+                    ProjectBrief.project_id.in_(project_ids),
+                    ProjectBrief.status == "approved",
                 )
             )
             or 0
@@ -239,6 +252,8 @@ def build_dashboard_summary(db: Session, user_id: int) -> DashboardSummary:
         active_projects=active,
         completed_projects=completed,
         awaiting_client_review=awaiting,
+        projects_requiring_clarification=len(clarification_project_ids),
+        approved_briefs=approved_briefs_count,
         projects_with_pending_decisions=pending_decisions_projects,
         pending_scope_changes=pending_scope_changes_count,
         decisions_module_connected=True,

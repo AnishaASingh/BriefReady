@@ -24,8 +24,8 @@ export const NAV_SECTIONS = [
   {
     label: 'Workspace',
     items: [
-      { to: '/dashboard', label: 'Command Centre', icon: LayoutDashboard, status: 'live' },
-      { to: '/projects', label: 'Projects', icon: FolderKanban, status: 'live', badgeKey: 'projects' },
+      { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, status: 'live' },
+      { to: '/projects', label: 'My Projects', icon: FolderKanban, status: 'live', badgeKey: 'projects' },
     ],
   },
   {
@@ -34,15 +34,15 @@ export const NAV_SECTIONS = [
       { to: '/requirements', label: 'Requirement Intelligence', icon: BrainCircuit, status: 'live' },
       { to: '/validation', label: 'Validation & Scope', icon: ShieldCheck, status: 'live' },
       { to: '/project-understanding', label: 'Project Understanding', icon: Compass, status: 'live' },
-      { to: '/decision-inbox', label: 'Client Decision Inbox', icon: Inbox, status: 'live' },
-      { to: '/brief-approval', label: 'Project Brief & Approval', icon: FileCheck2, status: 'live' },
+      { to: '/decision-inbox', label: 'Client Review', icon: Inbox, status: 'live' },
     ],
   },
   {
     label: 'Delivery & Planning',
     items: [
+      { to: '/brief-approval', label: 'Project Brief', icon: FileCheck2, status: 'live' },
       { to: '/scope-changes', label: 'Scope Changes', icon: GitCompareArrows, status: 'live' },
-      { to: '/estimation', label: 'Project Estimation', icon: Calculator, status: 'live' },
+      { to: '/estimation', label: 'Estimation', icon: Calculator, status: 'live' },
       { to: '/reports', label: 'Monitoring & Reports', icon: BarChart3, status: 'live' },
     ],
   },
@@ -169,6 +169,19 @@ function SidebarContent({ collapsed, onNavigate, isMobile = false }) {
                 );
               })}
             </ul>
+            {section.label === 'Account' && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title={collapsed && !isMobile ? 'Logout' : undefined}
+                className={`mt-0.5 w-full group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium br-text-secondary hover:bg-[#FEF3F2] hover:text-[#B42318] dark:hover:bg-rose-500/10 transition-colors cursor-pointer br-focus ${
+                  collapsed && !isMobile ? 'justify-center' : ''
+                }`}
+              >
+                <LogOut className="h-4 w-4 shrink-0 opacity-80 group-hover:opacity-100" strokeWidth={1.75} />
+                {(!collapsed || isMobile) && <span>Logout</span>}
+              </button>
+            )}
           </div>
         ))}
       </nav>

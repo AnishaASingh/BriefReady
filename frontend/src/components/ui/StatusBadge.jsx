@@ -26,6 +26,7 @@ const STATUS_STYLES = {
   'Not started': 'bg-[var(--bg-subtle)] br-text-muted br-border',
   'Next Step': 'bg-[var(--brand-soft)] text-[var(--brand-text)] border-[var(--brand-soft-border)]',
   Unavailable: 'bg-[var(--bg-subtle)] br-text-muted br-border',
+  'Not Configured': 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
   Archived: 'bg-[var(--bg-subtle)] br-text-muted br-border',
   Open: 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89] dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
   Dismissed: 'bg-[var(--bg-subtle)] br-text-muted br-border',

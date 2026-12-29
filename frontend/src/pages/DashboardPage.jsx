@@ -108,22 +108,22 @@ export default function DashboardPage() {
     {
       label: 'Total projects',
       value: dashboardSummary ? dashboardSummary.total_projects : null,
-      note: 'Saved in database',
+      note: 'Saved in MySQL',
     },
     {
-      label: 'Active',
-      value: dashboardSummary ? dashboardSummary.active_projects : null,
-      note: 'In progress or intake',
+      label: 'Requiring clarification',
+      value: dashboardSummary ? dashboardSummary.projects_requiring_clarification : null,
+      note: 'Awaiting review or changes',
     },
     {
-      label: 'Awaiting client',
-      value: dashboardSummary ? dashboardSummary.awaiting_client_review : null,
-      note: 'Follow-up queue',
+      label: 'Approved briefs',
+      value: dashboardSummary ? dashboardSummary.approved_briefs : null,
+      note: 'Signed off by clients',
     },
     {
-      label: 'Completed',
-      value: dashboardSummary ? dashboardSummary.completed_projects : null,
-      note: 'Delivered',
+      label: 'Active scope changes',
+      value: dashboardSummary ? dashboardSummary.pending_scope_changes : null,
+      note: 'Open or awaiting decision',
     },
   ];
 
@@ -206,11 +206,11 @@ export default function DashboardPage() {
         </div>
         <ol className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
           {[
-            { step: '1', label: 'Capture request', note: 'Paste verbatim message', route: '/projects/new' },
-            { step: '2', label: 'AI analysis', note: 'Extract EN / HI / MR', route: '/requirements' },
-            { step: '3', label: 'Review & scope', note: 'Verify evidence & risks', route: '/validation' },
-            { step: '4', label: 'Client sign-off', note: 'Share review & brief', route: '/brief-approval' },
-            { step: '5', label: 'Estimate & track', note: 'Effort, changes, reports', route: '/estimation' },
+            { step: '1', label: 'Capture Request', note: 'Paste verbatim message', route: '/projects/new' },
+            { step: '2', label: 'AI Analysis', note: 'Extract EN / HI / MR', route: '/requirements' },
+            { step: '3', label: 'Validate Scope', note: 'Verify evidence & risks', route: '/validation' },
+            { step: '4', label: 'Client Approval', note: 'Share review & brief', route: '/brief-approval' },
+            { step: '5', label: 'Estimate & Monitor', note: 'Effort, changes, reports', route: '/estimation' },
           ].map((s) => (
             <li key={s.step}>
               <button

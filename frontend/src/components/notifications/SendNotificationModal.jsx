@@ -16,7 +16,7 @@ const EVENT_LABELS = {
 const STATUS_BADGE = {
   sent: 'Sent',
   failed: 'Failed',
-  not_configured: 'Not configured',
+  not_configured: 'Not Configured',
 };
 
 export function SendNotificationModal({

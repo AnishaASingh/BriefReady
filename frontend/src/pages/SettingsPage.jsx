@@ -99,7 +99,7 @@ export default function SettingsPage() {
                 <span className="font-semibold br-text-primary inline-flex items-center gap-1.5">
                   <Mail className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> Email ({notifStatus.email.provider})
                 </span>
-                <StatusBadge label={notifStatus.email.configured ? 'Connected' : 'Not configured'} dot />
+                <StatusBadge label={notifStatus.email.configured ? 'Connected' : 'Not Configured'} dot />
               </div>
               {!notifStatus.email.configured && (
                 <p className="text-[11px] br-text-muted">
@@ -112,7 +112,7 @@ export default function SettingsPage() {
                 <span className="font-semibold br-text-primary inline-flex items-center gap-1.5">
                   <MessageCircle className="h-3.5 w-3.5 text-[var(--brand-primary)]" /> WhatsApp ({notifStatus.whatsapp.provider})
                 </span>
-                <StatusBadge label={notifStatus.whatsapp.configured ? 'Connected' : 'Not configured'} dot />
+                <StatusBadge label={notifStatus.whatsapp.configured ? 'Connected' : 'Not Configured'} dot />
               </div>
               {!notifStatus.whatsapp.configured && (
                 <p className="text-[11px] br-text-muted">
