@@ -73,7 +73,18 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_database_uri(self) -> str:
         if self.database_url:
-            return self.database_url
+            uri = self.database_url.strip().strip('"').strip("'").strip()
+            if "://" in uri:
+                scheme, rest = uri.split("://", 1)
+                if scheme.lower() in {"mysql", "mysql+mysqldb", "mysql+mysqlconnector"}:
+                    uri = f"mysql+pymysql://{rest}"
+                else:
+                    uri = f"{scheme}://{rest}"
+            query_part = uri.split("?", 1)[1] if "?" in uri else ""
+            if "charset=" not in query_part.lower():
+                sep = "&" if "?" in uri else "?"
+                uri = f"{uri}{sep}charset=utf8mb4"
+            return uri
         user = quote_plus(self.mysql_user)
         password = quote_plus(self.mysql_password)
         return (
