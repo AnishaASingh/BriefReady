@@ -403,7 +403,7 @@ export default function BriefApprovalPage({ embeddedProjectId = null, embeddedPr
       <div className={`flex flex-col lg:flex-row lg:items-end justify-between gap-4 ${embeddedProjectId ? '' : 'pb-5 border-b br-border'}`}>
         <div className="space-y-1 min-w-0">
           {!embeddedProjectId && (
-            <div className="br-label-eyebrow">Module 06 · Reconciliation &amp; Client Sign-Off</div>
+            <div className="br-label-eyebrow">Reconciliation &amp; Client Sign-Off</div>
           )}
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className={embeddedProjectId ? 'text-xl font-bold tracking-tight br-text-primary' : 'br-editorial-heading text-4xl br-text-primary'}>

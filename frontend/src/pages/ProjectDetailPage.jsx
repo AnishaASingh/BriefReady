@@ -334,7 +334,7 @@ export default function ProjectDetailPage() {
             <Card>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="br-label-eyebrow">Module 02 · Requirement Intelligence</div>
+                  <div className="br-label-eyebrow">Requirement Intelligence</div>
                   {latestAnalysisMeta === undefined ? (
                     <p className="text-xs br-text-muted">Checking saved analysis status...</p>
                   ) : latestAnalysisMeta === null ? (

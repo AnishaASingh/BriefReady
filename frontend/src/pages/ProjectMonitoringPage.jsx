@@ -292,7 +292,7 @@ export default function ProjectMonitoringPage({ embeddedProjectId = null, embedd
       {!embeddedProjectId ? (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b br-border">
           <div className="space-y-1">
-            <div className="br-label-eyebrow">Module 08 · Project Monitoring &amp; Reports</div>
+            <div className="br-label-eyebrow">Project Monitoring &amp; Reports</div>
             <h1 className="br-editorial-heading text-4xl br-text-primary leading-tight">
               Monitoring &amp; Reports
             </h1>
@@ -321,7 +321,7 @@ export default function ProjectMonitoringPage({ embeddedProjectId = null, embedd
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="br-label-eyebrow">Module 08 · Monitoring, Activity &amp; Reports</div>
+            <div className="br-label-eyebrow">Monitoring, Activity &amp; Reports</div>
             <p className="text-xs br-text-secondary mt-0.5">
               Aggregated strictly from saved database records for {embeddedProject?.project_name}.
             </p>

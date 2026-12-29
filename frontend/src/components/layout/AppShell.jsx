@@ -36,7 +36,7 @@ export function AppShell() {
           <span>
             <strong className="br-text-secondary font-semibold">BriefReady</strong> · From Vague Requests to Verified Project Clarity
           </span>
-          <span>All 8 core modules backed by FastAPI &amp; MySQL</span>
+          <span>Backed by FastAPI &amp; MySQL</span>
         </footer>
       </div>
       <ToastContainer />

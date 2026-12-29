@@ -131,7 +131,7 @@ export default function ProjectsPage() {
     <div className="space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b br-border">
         <div>
-          <div className="br-label-eyebrow">Module 01 · Workspace &amp; Intake</div>
+          <div className="br-label-eyebrow">Project Workspace &amp; Intake</div>
           <h1 className="br-editorial-heading text-4xl br-text-primary mt-1">Projects</h1>
           <p className="text-sm br-text-muted mt-1">
             Client engagements stored in your workspace with preserved original requests.

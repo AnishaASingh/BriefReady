@@ -483,7 +483,7 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
       {!embeddedProjectId && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b br-border">
           <div className="space-y-1">
-            <div className="br-label-eyebrow">Module 07 · Scope Change Management</div>
+            <div className="br-label-eyebrow">Scope Change Management</div>
             <h1 className="br-editorial-heading text-4xl br-text-primary leading-tight">
               Scope Changes
             </h1>
@@ -515,7 +515,7 @@ export default function ScopeChangePage({ embeddedProjectId = null, embeddedProj
       {embeddedProjectId && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div className="br-label-eyebrow">Module 07 · Baseline Comparison &amp; Approvals</div>
+            <div className="br-label-eyebrow">Baseline Comparison &amp; Approvals</div>
             <p className="text-xs br-text-secondary mt-0.5">
               Every change request is compared against the latest approved brief and never alters the approved baseline without client approval.
             </p>
