@@ -8,7 +8,6 @@ import {
   Inbox,
   FileCheck2,
   GitCompareArrows,
-  Calculator,
   BarChart3,
   Globe2,
   Mail,
@@ -19,41 +18,61 @@ import {
   Menu,
   X,
   FolderKanban,
+  FileText,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../components/layout/BrandLogo';
 import { Button } from '../components/ui/Button';
+import { StaggerGroup, StaggerItem } from '../components/ui/MotionPrimitives';
 
 const WORKFLOW_STEPS = [
   {
     step: '01',
-    title: 'Capture Request',
-    description: 'Paste emails, chats, or notes verbatim. Original client wording is locked read-only as the permanent source of truth.',
+    title: 'Submit Project Request',
+    description: 'Enter the original client request verbatim and keep it locked read-only as the permanent source of truth.',
     icon: FolderKanban,
   },
   {
     step: '02',
-    title: 'AI Analysis',
-    description: 'Live Groq AI extracts requirements in English, Hindi, or Marathi — separating confirmed statements from vague or missing items.',
+    title: 'AI Requirement Analysis',
+    description: 'Extract and organise project requirements using live AI in English, Hindi, or Marathi.',
     icon: BrainCircuit,
   },
   {
     step: '03',
-    title: 'Validate Scope',
-    description: 'Review verbatim evidence quotes, set scope boundaries, map screens and journeys, and prioritise risks honestly.',
+    title: 'Validate Requirements',
+    description: 'Identify confirmed, unclear, missing and review-needed information backed by verbatim source quotes.',
     icon: ShieldCheck,
   },
   {
     step: '04',
-    title: 'Client Approval',
-    description: 'Share secure no-login links for client decisions, collect responses, and issue versioned approval-ready briefs.',
-    icon: FileCheck2,
+    title: 'Detect Scope and Risks',
+    description: 'Identify ambiguities, missing decisions, scope boundaries and prioritised project risks.',
+    icon: Compass,
   },
   {
     step: '05',
-    title: 'Estimate & Monitor',
-    description: 'Track indicative effort and cost, govern scope changes against approved baselines, and export readiness reports.',
-    icon: Calculator,
+    title: 'Generate Project Brief',
+    description: 'Create an organised, versioned project brief and structured checklist ready for sign-off.',
+    icon: FileText,
+  },
+  {
+    step: '06',
+    title: 'Client Review and Approval',
+    description: 'Allow clients to review requirements via secure links and submit accept, change, or defer decisions.',
+    icon: Inbox,
+  },
+  {
+    step: '07',
+    title: 'Manage Scope Changes',
+    description: 'Track requested additions, modifications and removals with impact analysis against approved baselines.',
+    icon: GitCompareArrows,
+  },
+  {
+    step: '08',
+    title: 'Monitor Project Readiness',
+    description: 'View project clarity, risks, open decisions, indicative estimates and exportable reports.',
+    icon: BarChart3,
   },
 ];
 
@@ -350,36 +369,44 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* How It Works (5-step pipeline) */}
+        {/* How It Works (8-stage real BriefReady workflow) */}
         <section id="how-it-works" className="border-t br-border bg-[var(--bg-sidebar)]/60 py-16 sm:py-20">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             <div className="max-w-2xl space-y-2">
               <div className="br-label-eyebrow">How It Works</div>
               <h2 className="br-editorial-heading text-3xl sm:text-4xl br-text-primary">
-                A structured path from first message to signed-off scope.
+                Eight clear stages from first message to verified readiness.
               </h2>
               <p className="text-sm br-text-secondary leading-relaxed">
-                Every stage builds on real database records — separating verified client wording from assumptions, missing information, and post-approval changes.
+                Every stage builds on real database records — separating verified client wording from ambiguities, missing decisions, and post-approval changes.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {WORKFLOW_STEPS.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <div key={item.step} className="br-surface rounded-xl p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-mono font-semibold text-[var(--brand-text)] bg-[var(--brand-soft)] px-2 py-0.5 rounded">
-                        {item.step}
-                      </span>
-                      <Icon className="h-4 w-4 text-[var(--brand-primary)]" strokeWidth={1.8} />
-                    </div>
-                    <h3 className="text-sm font-semibold br-text-primary">{item.title}</h3>
-                    <p className="text-xs br-text-secondary leading-relaxed">{item.description}</p>
-                  </div>
+                  <StaggerItem key={item.step}>
+                    <article className="h-full br-surface rounded-xl p-5 space-y-3 border br-border hover:border-[var(--brand-primary)]/50 transition-colors duration-200 flex flex-col">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center justify-center h-7 min-w-7 px-2 rounded-md text-[11px] font-mono font-semibold text-[var(--brand-text)] bg-[var(--brand-soft)] border border-[var(--brand-soft-border)]">
+                          {item.step}
+                        </span>
+                        <div className="h-8 w-8 rounded-lg bg-[var(--bg-subtle)] text-[var(--brand-primary)] flex items-center justify-center">
+                          <Icon className="h-4 w-4" strokeWidth={1.85} />
+                        </div>
+                      </div>
+                      <h3 className="text-[14px] font-semibold br-text-primary leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs br-text-secondary leading-relaxed flex-1">
+                        {item.description}
+                      </p>
+                    </article>
+                  </StaggerItem>
                 );
               })}
-            </div>
+            </StaggerGroup>
           </div>
         </section>
 

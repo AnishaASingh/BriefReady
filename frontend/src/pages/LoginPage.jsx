@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Check, Sparkles, Shield } from 'lucide-react';
+import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { authService } from '../api/services';
 import { BrandLogo } from '../components/layout/BrandLogo';
@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
-  const [demoInfo, setDemoInfo] = useState(null);
+  const [demoEnabled, setDemoEnabled] = useState(false);
   const [error, setError] = useState('');
 
   const destination = location.state?.from?.pathname || '/dashboard';
@@ -25,10 +25,10 @@ export default function LoginPage() {
     authService
       .getDemoInfo()
       .then((info) => {
-        if (active && info?.enabled) setDemoInfo(info);
+        if (active && info?.enabled) setDemoEnabled(true);
       })
       .catch(() => {
-        // Non-fatal; standard sign-in remains usable
+        if (active) setDemoEnabled(false);
       });
     return () => {
       active = false;
@@ -37,6 +37,7 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting || demoLoading) return;
     setError('');
     if (!email.trim() || !password) {
       setError('Enter both your email address and password.');
@@ -54,13 +55,14 @@ export default function LoginPage() {
   };
 
   const handleTryDemo = async () => {
+    if (submitting || demoLoading) return;
     setError('');
     setDemoLoading(true);
     try {
       await demoLogin();
       navigate(destination, { replace: true });
     } catch (err) {
-      setError(err.message || 'Unable to sign in to the demo workspace right now.');
+      setError(err.message || 'Unable to start the demo workspace right now. Please try again.');
     } finally {
       setDemoLoading(false);
     }
@@ -69,16 +71,18 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-canvas)] grid grid-cols-1 lg:grid-cols-12">
       {/* Editorial left column */}
-      <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-14 border-r br-border bg-[var(--bg-sidebar)]">
-        <BrandLogo />
+      <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-12 xl:p-14 border-r br-border bg-[var(--bg-sidebar)]">
+        <Link to="/" className="w-fit rounded-lg br-focus">
+          <BrandLogo />
+        </Link>
 
         <div className="max-w-lg space-y-6">
           <div className="br-label-eyebrow">Requirement Intelligence Platform</div>
-          <h1 className="br-editorial-heading text-[52px] leading-[1.06] br-text-primary">
+          <h1 className="br-editorial-heading text-4xl xl:text-[46px] leading-[1.08] br-text-primary">
             From vague requests to <span className="italic text-[var(--brand-primary)]">verified</span> project clarity.
           </h1>
           <p className="text-[15px] br-text-secondary leading-relaxed">
-            A calm workspace for freelancers to preserve exact client messages, validate scope boundaries, collaborate via secure links, and estimate effort honestly.
+            Preserve original client messages verbatim, validate scope boundaries, collaborate via secure links, and track readiness in one calm workspace.
           </p>
 
           <div className="pt-4 border-t br-border space-y-3 text-sm br-text-secondary">
@@ -100,92 +104,89 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Right form column */}
-      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-12">
-        <div className="w-full max-w-[420px] space-y-6 br-enter">
-          <div className="lg:hidden">
-            <BrandLogo />
+      {/* Right sign-in column */}
+      <div className="lg:col-span-6 flex items-center justify-center p-6 sm:p-10">
+        <div className="w-full max-w-[400px] space-y-6 br-enter">
+          <div className="lg:hidden flex justify-center">
+            <Link to="/" className="rounded-lg br-focus">
+              <BrandLogo />
+            </Link>
           </div>
 
           <div className="space-y-1.5">
-            <h2 className="text-2xl font-bold tracking-tight br-text-primary">Sign in</h2>
-            <p className="text-sm br-text-muted">
-              Continue to your BriefReady workspace or explore instantly with the demo account.
+            <h2 className="text-2xl font-bold tracking-tight br-text-primary">
+              Welcome back to BriefReady
+            </h2>
+            <p className="text-sm br-text-muted leading-relaxed">
+              Sign in to manage your projects and turn requirements into clarity.
             </p>
           </div>
 
-          {/* Dedicated Judge / Evaluator Demo Access Card */}
-          {demoInfo?.enabled && (
-            <div className="rounded-xl border border-[var(--brand-soft-border)] bg-[var(--brand-soft)]/55 p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <div className="text-xs font-semibold text-[var(--brand-text)] inline-flex items-center gap-1.5">
-                    <Shield className="h-3.5 w-3.5" /> Demo Workspace (Instant Access)
-                  </div>
-                  <p className="text-[11px] br-text-secondary leading-snug">
-                    No registration, OTP, or password entry required. Opens an isolated workspace with a sample project.
-                  </p>
-                </div>
-              </div>
-              <Button
-                type="button"
-                variant="primary"
-                size="md"
-                className="w-full"
-                icon={Sparkles}
-                disabled={demoLoading || submitting}
-                onClick={handleTryDemo}
+          <div className="br-surface rounded-2xl p-6 space-y-5 shadow-xs">
+            {error && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-3.5 py-2.5 text-xs font-medium text-[#B42318] leading-relaxed"
               >
-                {demoLoading ? 'Signing in to demo...' : 'Try Live Demo'}
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <FormField label="Email address" required>
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@studio.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={submitting || demoLoading}
+                />
+              </FormField>
+              <FormField label="Password" required>
+                <Input
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={submitting || demoLoading}
+                />
+              </FormField>
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                className="w-full"
+                iconRight={ArrowRight}
+                disabled={submitting || demoLoading}
+              >
+                {submitting ? 'Signing in...' : 'Sign in'}
               </Button>
-            </div>
-          )}
+            </form>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#FECDCA] bg-[#FEF3F2] px-4 py-3 text-xs font-medium text-[#B42318]"
-            >
-              {error}
-            </div>
-          )}
+            {demoEnabled && (
+              <>
+                <div className="relative flex items-center">
+                  <div className="flex-grow border-t br-border" />
+                  <span className="shrink mx-3 text-[11px] br-text-muted">or</span>
+                  <div className="flex-grow border-t br-border" />
+                </div>
 
-          <div className="relative flex items-center">
-            <div className="flex-grow border-t br-border" />
-            <span className="shrink mx-3 text-[11px] br-text-muted">or sign in with email</span>
-            <div className="flex-grow border-t br-border" />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="w-full"
+                  icon={Sparkles}
+                  disabled={demoLoading || submitting}
+                  onClick={handleTryDemo}
+                >
+                  {demoLoading ? 'Starting live demo...' : 'Try Live Demo'}
+                </Button>
+              </>
+            )}
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <FormField label="Email address" required>
-              <Input
-                type="email"
-                autoComplete="email"
-                placeholder="you@studio.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </FormField>
-            <FormField label="Password" required>
-              <Input
-                type="password"
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </FormField>
-            <Button
-              type="submit"
-              variant="secondary"
-              size="lg"
-              className="w-full mt-2"
-              iconRight={ArrowRight}
-              disabled={submitting || demoLoading}
-            >
-              {submitting ? 'Signing in...' : 'Sign in'}
-            </Button>
-          </form>
 
           <p className="text-sm br-text-muted text-center">
             New to BriefReady?{' '}

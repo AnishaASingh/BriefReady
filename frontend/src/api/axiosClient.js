@@ -1,7 +1,13 @@
 import axios from 'axios';
 
+export function normalizeApiBaseUrl(rawUrl) {
+  const cleaned = (rawUrl || '').trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+  if (!cleaned) return 'http://127.0.0.1:8000/api';
+  return /\/api$/i.test(cleaned) ? cleaned : `${cleaned}/api`;
+}
+
 export const API_CONFIG = {
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api',
+  baseURL: normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL),
   timeout: 15000,
 };
 
@@ -48,16 +54,25 @@ axiosClient.interceptors.request.use(
 
 function normalizeError(error) {
   const data = error.response?.data;
+  const status = error.response?.status ?? null;
   const fieldErrors = Array.isArray(data?.errors) ? data.errors : [];
+  let message = data?.detail || data?.message;
+  if (!message) {
+    if (error.code === 'ECONNABORTED') {
+      message = 'Request timed out. Please check your connection and try again.';
+    } else if (error.code === 'ERR_NETWORK' || !error.response) {
+      message = `Cannot reach BriefReady API at ${API_CONFIG.baseURL}. Please check network connectivity and CORS configuration.`;
+    } else if (status === 503) {
+      message = 'Service temporarily unavailable. Please verify the backend database is connected and retry.';
+    } else if (status >= 500) {
+      message = 'A server error occurred while processing your request. Please try again.';
+    } else {
+      message = error.message || 'Unexpected API error.';
+    }
+  }
   return {
-    status: error.response?.status ?? null,
-    message:
-      data?.detail ||
-      data?.message ||
-      (error.code === 'ERR_NETWORK'
-        ? `Cannot reach BriefReady API at ${API_CONFIG.baseURL}. Ensure FastAPI is running.`
-        : error.message) ||
-      'Unexpected API error.',
+    status,
+    message,
     errors: fieldErrors,
     isNetworkError: !error.response,
     raw: error,

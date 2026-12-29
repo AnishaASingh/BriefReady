@@ -46,3 +46,14 @@ def test_local_mysql_env_vars_continue_working():
         mysql_database="briefready",
     )
     assert s.sqlalchemy_database_uri == "mysql+pymysql://root:p%40s@127.0.0.1:3306/briefready?charset=utf8mb4"
+
+
+def test_cors_origins_strip_trailing_slashes_and_whitespace():
+    s = Settings(
+        _env_file=None,
+        cors_origins=" https://briefready-snrh.onrender.com/ , http://localhost:5173/ , ",
+    )
+    assert s.cors_origin_list == [
+        "https://briefready-snrh.onrender.com",
+        "http://localhost:5173",
+    ]
